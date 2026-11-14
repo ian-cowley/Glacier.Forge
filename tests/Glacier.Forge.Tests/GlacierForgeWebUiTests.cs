@@ -8,8 +8,12 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Sockets;
+using System.Threading;
 using System.Threading.Tasks;
 using AngleSharp;
+using Glacier.Forge.Backend;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Playwright;
 using Xunit;
 
@@ -52,7 +56,60 @@ public class GlacierForgeWebUiTests
         Assert.Equal(4, doc.QuerySelectorAll("button.template-tab-btn").Length);
         Assert.NotNull(doc.QuerySelector("#template-copy-btn"));
         Assert.NotNull(doc.QuerySelector("#template-download-btn"));
+        Assert.NotNull(doc.QuerySelector("button.btn-close-obsidian"));
         Assert.True(doc.QuerySelectorAll("button.btn-copy-code").Length >= 30);
+    }
+
+    private sealed class NoopLicenseDeliveryService : ILicenseDeliveryService
+    {
+        public Task DeliverAsync(string email, string product, string tier, string licenseKey, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("", false)]
+    [InlineData("short", false)]
+    [InlineData("YOUR_SECRET_HERE_123456", false)]
+    [InlineData("CHANGE_ME_1234567890", false)]
+    [InlineData("valid_production_webhook_secret_9876", true)]
+    [Trait("Category", "Unit")]
+    public void Backend_IsValidWebhookSecret_EnforcesLengthAndRejectsPlaceholders(string? secret, bool expected)
+    {
+        Assert.Equal(expected, Glacier.Forge.Backend.Program.IsValidWebhookSecret(secret));
+    }
+
+    [Fact]
+    [Trait("Category", "Unit")]
+    public async Task Backend_HandleLemonSqueezyWebhookAsync_RejectsMissingSecretAndBadSignature()
+    {
+        var prevEnv = Environment.GetEnvironmentVariable("FORGE_WEBHOOK_SECRET");
+        try
+        {
+            Environment.SetEnvironmentVariable("FORGE_WEBHOOK_SECRET", null);
+            var emptyConfig = new ConfigurationBuilder().Build();
+            var httpContext = new DefaultHttpContext();
+            httpContext.Request.Body = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("{}"));
+
+            var resultMissingSecret = await Glacier.Forge.Backend.Program.HandleLemonSqueezyWebhookAsync(
+                httpContext.Request, emptyConfig, new NoopLicenseDeliveryService(), null);
+            Assert.IsAssignableFrom<IStatusCodeHttpResult>(resultMissingSecret);
+            Assert.Equal(StatusCodes.Status500InternalServerError, ((IStatusCodeHttpResult)resultMissingSecret).StatusCode);
+
+            Environment.SetEnvironmentVariable("FORGE_WEBHOOK_SECRET", "valid_production_webhook_secret_9876");
+            httpContext = new DefaultHttpContext();
+            httpContext.Request.Body = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("{}"));
+            httpContext.Request.Headers["X-Signature"] = "bad_sig";
+
+            var resultBadSig = await Glacier.Forge.Backend.Program.HandleLemonSqueezyWebhookAsync(
+                httpContext.Request, emptyConfig, new NoopLicenseDeliveryService(), null);
+            Assert.IsAssignableFrom<IStatusCodeHttpResult>(resultBadSig);
+            Assert.Equal(StatusCodes.Status401Unauthorized, ((IStatusCodeHttpResult)resultBadSig).StatusCode);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("FORGE_WEBHOOK_SECRET", prevEnv);
+        }
     }
 
     [Fact]
