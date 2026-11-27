@@ -210,7 +210,9 @@ public sealed class SqlServerSink : IRelationalSink
             {
                 if (type is "boolean" or "bool" or "bit")
                     _dataReader.SetValue(i, _currentRecordIndex, true);
-                else if (type is "int" or "integer" or "int4" or "smallint" or "int2")
+                else if (type is "smallint" or "int2")
+                    _dataReader.SetValue(i, _currentRecordIndex, (short)1);
+                else if (type is "int" or "integer" or "int4")
                     _dataReader.SetValue(i, _currentRecordIndex, 1);
                 else
                     _dataReader.SetString(i, _currentRecordIndex, "true"u8);
@@ -221,7 +223,9 @@ public sealed class SqlServerSink : IRelationalSink
             {
                 if (type is "boolean" or "bool" or "bit")
                     _dataReader.SetValue(i, _currentRecordIndex, false);
-                else if (type is "int" or "integer" or "int4" or "smallint" or "int2")
+                else if (type is "smallint" or "int2")
+                    _dataReader.SetValue(i, _currentRecordIndex, (short)0);
+                else if (type is "int" or "integer" or "int4")
                     _dataReader.SetValue(i, _currentRecordIndex, 0);
                 else
                     _dataReader.SetString(i, _currentRecordIndex, "false"u8);
@@ -377,7 +381,7 @@ public sealed class SqlServerSink : IRelationalSink
         _dataReader.Reset(_currentRecordIndex);
 
         using SqlBulkCopy bulkCopy = new(_connection);
-        bulkCopy.DestinationTableName = _targetTable;
+        bulkCopy.DestinationTableName = QuoteSqlServerTableName(_targetTable);
             bulkCopy.BatchSize = _currentRecordIndex;
             
             // Map columns
@@ -390,6 +394,27 @@ public sealed class SqlServerSink : IRelationalSink
 
         _dataReader.ClearBatch();
         _currentRecordIndex = 0;
+    }
+
+    internal static string QuoteSqlServerTableName(string tableName)
+    {
+        if (string.IsNullOrWhiteSpace(tableName) || tableName.IndexOf('\0') >= 0)
+            throw new ArgumentException("Table name cannot be null, whitespace, or contain NUL bytes.", nameof(tableName));
+
+        string[] parts = tableName.Split('.');
+        for (int i = 0; i < parts.Length; i++)
+        {
+            string part = parts[i].Trim();
+            if (part.Length >= 2 && part[0] == '[' && part[^1] == ']')
+            {
+                part = part[1..^1];
+            }
+            if (part.Length == 0)
+                throw new ArgumentException("Table name segment cannot be empty.", nameof(tableName));
+
+            parts[i] = $"[{part.Replace("]", "]]")}]";
+        }
+        return string.Join('.', parts);
     }
 
     public async ValueTask DisposeAsync()

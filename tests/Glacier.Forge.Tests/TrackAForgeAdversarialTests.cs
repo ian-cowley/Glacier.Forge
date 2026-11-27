@@ -308,4 +308,44 @@ public class TrackAForgeAdversarialTests
             LicenseManager.OverrideBuildDate = prevBuildDate;
         }
     }
+
+    [Fact]
+    public void SinkTableNameQuoting_EscapesEmbeddedQuotesAndBrackets()
+    {
+        Assert.Equal("\"public\".\"foo\"\"bar\"", PostgresSink.QuoteTableName("public.foo\"bar"));
+        Assert.Equal("[dbo].[foo]]bar]", SqlServerSink.QuoteSqlServerTableName("dbo.foo]bar"));
+        Assert.Throws<ArgumentException>(() => PostgresSink.QuoteTableName("events\0drop"));
+        Assert.Throws<ArgumentException>(() => SqlServerSink.QuoteSqlServerTableName("dbo."));
+    }
+
+    [Fact]
+    public void SqlServerSink_SmallIntBooleanLiterals_DoNotThrowInvalidCast()
+    {
+        ColumnSchema[] schema =
+        [
+            new ColumnSchema { Index = 0, ColumnName = "id", DataType = "integer", IsNullable = false },
+            new ColumnSchema { Index = 1, ColumnName = "flag", DataType = "smallint", IsNullable = false }
+        ];
+
+        var sink = new SqlServerSink();
+        sink.InitializeBuffersForTesting(schema);
+
+        ReadOnlySpan<byte> row1 = "1"u8;
+        sink.StartRecord();
+        sink.WriteField(0, row1, row1);
+        sink.WriteField(1, ReadOnlySpan<byte>.Empty, row1, FieldValueKind.BooleanTrue);
+        sink.EndRecord(commit: true, row1);
+
+        ReadOnlySpan<byte> row2 = "2"u8;
+        sink.StartRecord();
+        sink.WriteField(0, row2, row2);
+        sink.WriteField(1, ReadOnlySpan<byte>.Empty, row2, FieldValueKind.BooleanFalse);
+        sink.EndRecord(commit: true, row2);
+
+        sink.DataReader.Reset(sink.BufferedRecordCount);
+        Assert.True(sink.DataReader.Read());
+        Assert.Equal((short)1, sink.DataReader.GetInt16(1));
+        Assert.True(sink.DataReader.Read());
+        Assert.Equal((short)0, sink.DataReader.GetInt16(1));
+    }
 }

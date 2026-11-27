@@ -99,7 +99,7 @@ public sealed class PostgresSink : IRelationalSink
         for (int i = 0; i < schema.Length; i++)
         {
             if (i > 0) columnsBuilder.Append(", ");
-            columnsBuilder.Append('"').Append(schema[i].ColumnName).Append('"');
+            columnsBuilder.Append(QuoteIdentifier(schema[i].ColumnName));
         }
 
         string quotedTable = QuoteTableName(targetTable);
@@ -108,16 +108,35 @@ public sealed class PostgresSink : IRelationalSink
         return Task.CompletedTask;
     }
 
-    private static string QuoteTableName(string tableName)
+    internal static string QuoteIdentifier(string identifier)
     {
+        if (string.IsNullOrWhiteSpace(identifier) || identifier.IndexOf('\0') >= 0)
+            throw new ArgumentException("SQL identifier cannot be null, whitespace, or contain NUL bytes.", nameof(identifier));
+
+        string trimmed = identifier.Trim();
+        if (trimmed.Length >= 2 && trimmed[0] == '"' && trimmed[^1] == '"')
+        {
+            trimmed = trimmed[1..^1];
+        }
+        if (trimmed.Length == 0)
+            throw new ArgumentException("SQL identifier cannot be empty.", nameof(identifier));
+
+        return $"\"{trimmed.Replace("\"", "\"\"")}\"";
+    }
+
+    internal static string QuoteTableName(string tableName)
+    {
+        if (string.IsNullOrWhiteSpace(tableName) || tableName.IndexOf('\0') >= 0)
+            throw new ArgumentException("Table name cannot be null, whitespace, or contain NUL bytes.", nameof(tableName));
+
         int dot = tableName.IndexOf('.');
         if (dot >= 0)
         {
-            string schema = tableName[..dot].Trim('"');
-            string table = tableName[(dot + 1)..].Trim('"');
-            return $"\"{schema}\".\"{table}\"";
+            string schema = QuoteIdentifier(tableName[..dot]);
+            string table = QuoteIdentifier(tableName[(dot + 1)..]);
+            return $"{schema}.{table}";
         }
-        return $"\"{tableName.Trim('"')}\"";
+        return QuoteIdentifier(tableName);
     }
 
     public void StartRecord()
