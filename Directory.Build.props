@@ -2,7 +2,7 @@
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))"
           Condition="Exists($([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../')))" />
 
-  <PropertyGroup Condition="!Exists($([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../')))">
+  <PropertyGroup Condition="'$(Company)' == ''">
     <Company>Glacier Software</Company>
     <Product>Glacier .NET 10 Ecosystem</Product>
     <Copyright>Copyright (c) 2026 Glacier Software</Copyright>
