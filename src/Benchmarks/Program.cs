@@ -11,7 +11,7 @@ public class Program
 {
     public static void Main(string[] args)
     {
-        BenchmarkRunner.Run<IngestionBenchmarks>();
+        BenchmarkSwitcher.FromTypes([typeof(IngestionBenchmarks)]).Run(args);
     }
 }
 
