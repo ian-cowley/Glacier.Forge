@@ -59,7 +59,14 @@ public static class Program
         }
         if (string.IsNullOrWhiteSpace(licenseKey) && System.IO.File.Exists("license.lic"))
         {
-            try { licenseKey = System.IO.File.ReadAllText("license.lic").Trim(); } catch { }
+            try
+            {
+                licenseKey = System.IO.File.ReadAllText("license.lic").Trim();
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+            {
+                System.Diagnostics.Trace.TraceWarning($"[Glacier.Forge] Could not read license.lic: {ex.Message}");
+            }
         }
 
         // Glacier.Forge is 100% Free and Open-Source under the MIT license.
@@ -778,7 +785,10 @@ public static class Program
                 }
             }
         }
-        catch { }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            System.Diagnostics.Trace.TraceWarning($"[Glacier.Forge] Could not read appsettings.json: {ex.Message}");
+        }
 
         // 2. Fall back to User Secrets if placeholder or missing
         if (string.IsNullOrWhiteSpace(connStr) || connStr.StartsWith("YOUR_", StringComparison.OrdinalIgnoreCase))
@@ -814,7 +824,10 @@ public static class Program
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                System.Diagnostics.Trace.TraceWarning($"[Glacier.Forge] Could not read user secrets: {ex.Message}");
+            }
         }
 
         return connStr;
