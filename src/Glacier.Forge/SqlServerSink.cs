@@ -212,6 +212,8 @@ public sealed class SqlServerSink : IRelationalSink
                     _dataReader.SetValue(i, _currentRecordIndex, true);
                 else if (type is "smallint" or "int2")
                     _dataReader.SetValue(i, _currentRecordIndex, (short)1);
+                else if (type is "tinyint")
+                    _dataReader.SetValue(i, _currentRecordIndex, (byte)1);
                 else if (type is "int" or "integer" or "int4")
                     _dataReader.SetValue(i, _currentRecordIndex, 1);
                 else
@@ -225,6 +227,8 @@ public sealed class SqlServerSink : IRelationalSink
                     _dataReader.SetValue(i, _currentRecordIndex, false);
                 else if (type is "smallint" or "int2")
                     _dataReader.SetValue(i, _currentRecordIndex, (short)0);
+                else if (type is "tinyint")
+                    _dataReader.SetValue(i, _currentRecordIndex, (byte)0);
                 else if (type is "int" or "integer" or "int4")
                     _dataReader.SetValue(i, _currentRecordIndex, 0);
                 else
@@ -277,6 +281,13 @@ public sealed class SqlServerSink : IRelationalSink
                         _dataReader.SetNull(i, _currentRecordIndex);
                     break;
 
+                case "tinyint":
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out byte byteVal, out _))
+                        _dataReader.SetValue(i, _currentRecordIndex, byteVal);
+                    else
+                        _dataReader.SetNull(i, _currentRecordIndex);
+                    break;
+
                 case "bigint":
                 case "int8":
                     if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out long longVal, out _))
@@ -319,6 +330,8 @@ public sealed class SqlServerSink : IRelationalSink
                 case "datetime2":
                 case "timestamp":
                 case "timestamp without time zone":
+                case "timestamp with time zone":
+                case "timestamptz":
                 case "date":
                     if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out DateTime dtVal, out _, 'O'))
                     {
@@ -345,8 +358,17 @@ public sealed class SqlServerSink : IRelationalSink
                     }
                     break;
 
+                case "real":
+                case "float4":
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out float fltVal, out _))
+                        _dataReader.SetValue(i, _currentRecordIndex, fltVal);
+                    else
+                        _dataReader.SetNull(i, _currentRecordIndex);
+                    break;
+
                 case "float":
                 case "double precision":
+                case "float8":
                     if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out double dblVal, out _))
                         _dataReader.SetValue(i, _currentRecordIndex, dblVal);
                     else
@@ -464,17 +486,19 @@ public sealed class PooledBatchDataReader : DbDataReader
         for (int i = 0; i < schema.Length; i++)
         {
             _nullIndicators[i] = new bool[maxBatchSize];
-            string type = schema[i].DataType.ToLowerInvariant();
+            string type = schema[i].DataTypeLower;
             
             _columnBuffers[i] = type switch
             {
                 "int" or "integer" or "int4" => new int[maxBatchSize],
                 "smallint" or "int2" => new short[maxBatchSize],
+                "tinyint" => new byte[maxBatchSize],
                 "bigint" or "int8" => new long[maxBatchSize],
                 "uniqueidentifier" or "guid" or "uuid" => new Guid[maxBatchSize],
                 "boolean" or "bool" or "bit" => new bool[maxBatchSize],
-                "datetime" or "datetime2" or "timestamp" or "timestamp without time zone" or "date" => new DateTime[maxBatchSize],
-                "float" or "double precision" => new double[maxBatchSize],
+                "datetime" or "datetime2" or "timestamp" or "timestamp without time zone" or "timestamp with time zone" or "timestamptz" or "date" => new DateTime[maxBatchSize],
+                "real" or "float4" => new float[maxBatchSize],
+                "float" or "double precision" or "float8" => new double[maxBatchSize],
                 "decimal" or "numeric" => new decimal[maxBatchSize],
                 _ => Array.Empty<string>() // empty placeholder for string types
             };
@@ -564,16 +588,18 @@ public sealed class PooledBatchDataReader : DbDataReader
         if (IsDBNull(ordinal)) 
             return DBNull.Value;
 
-        string type = _schema[ordinal].DataType.ToLowerInvariant();
+        string type = _schema[ordinal].DataTypeLower;
         return type switch
         {
             "int" or "integer" or "int4" => GetInt32(ordinal),
             "smallint" or "int2" => GetInt16(ordinal),
+            "tinyint" => GetByte(ordinal),
             "bigint" or "int8" => GetInt64(ordinal),
             "uniqueidentifier" or "guid" or "uuid" => GetGuid(ordinal),
             "boolean" or "bool" or "bit" => GetBoolean(ordinal),
-            "datetime" or "datetime2" or "timestamp" or "timestamp without time zone" or "date" => GetDateTime(ordinal),
-            "float" or "double precision" => GetDouble(ordinal),
+            "datetime" or "datetime2" or "timestamp" or "timestamp without time zone" or "timestamp with time zone" or "timestamptz" or "date" => GetDateTime(ordinal),
+            "real" or "float4" => GetFloat(ordinal),
+            "float" or "double precision" or "float8" => GetDouble(ordinal),
             "decimal" or "numeric" => GetDecimal(ordinal),
             _ => GetSqlChars(ordinal) // Return reusable SqlChars wrapper to avoid string allocations
         };
@@ -620,16 +646,20 @@ public sealed class PooledBatchDataReader : DbDataReader
     [return: System.Diagnostics.CodeAnalysis.DynamicallyAccessedMembers(System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicFields | System.Diagnostics.CodeAnalysis.DynamicallyAccessedMemberTypes.PublicProperties)]
     public override Type GetFieldType(int ordinal)
     {
-        string type = _schema[ordinal].DataType.ToLowerInvariant();
+        string type = _schema[ordinal].DataTypeLower;
         return type switch
         {
             "int" or "integer" or "int4" => typeof(int),
+            "smallint" or "int2" => typeof(short),
+            "tinyint" => typeof(byte),
             "bigint" or "int8" => typeof(long),
+            "uniqueidentifier" or "guid" or "uuid" => typeof(Guid),
             "boolean" or "bool" or "bit" => typeof(bool),
-            "datetime" or "datetime2" or "timestamp" or "timestamp without time zone" => typeof(DateTime),
-            "float" or "double precision" => typeof(double),
+            "datetime" or "datetime2" or "timestamp" or "timestamp without time zone" or "timestamp with time zone" or "timestamptz" or "date" => typeof(DateTime),
+            "real" or "float4" => typeof(float),
+            "float" or "double precision" or "float8" => typeof(double),
             "decimal" or "numeric" => typeof(decimal),
-            _ => typeof(string)
+            _ => typeof(System.Data.SqlTypes.SqlChars)
         };
     }
 
@@ -652,9 +682,9 @@ public sealed class PooledBatchDataReader : DbDataReader
     public override bool NextResult() => false;
     public override void Close() { }
 
-    public override byte GetByte(int ordinal) => throw new NotSupportedException();
+    public override byte GetByte(int ordinal) => ((byte[])_columnBuffers[ordinal])[_currentRow];
     public override long GetBytes(int ordinal, long dataOffset, byte[]? buffer, int bufferOffset, int length) => throw new NotSupportedException();
     public override char GetChar(int ordinal) => throw new NotSupportedException();
     public override long GetChars(int ordinal, long dataOffset, char[]? buffer, int bufferOffset, int length) => throw new NotSupportedException();
-    public override float GetFloat(int ordinal) => throw new NotSupportedException();
+    public override float GetFloat(int ordinal) => ((float[])_columnBuffers[ordinal])[_currentRow];
 }

@@ -8,6 +8,7 @@ namespace Glacier.Forge;
 public sealed class PostgresSink : IRelationalSink
 {
     private string _connectionString = null!;
+    private NpgsqlConnection? _connection;
     private ColumnSchema[] _schema = null!;
     private string _targetTable = null!;
     private string _copySql = null!;
@@ -72,17 +73,18 @@ public sealed class PostgresSink : IRelationalSink
         for (int i = 0; i < schema.Length; i++)
         {
             _nullIndicators[i] = new bool[MaxBatchSize];
-            string type = schema[i].DataType.ToLowerInvariant();
+            string type = schema[i].DataTypeLower;
             
             _columnBuffers[i] = type switch
             {
                 "int" or "integer" or "int4" => new int[MaxBatchSize],
-                "smallint" or "int2" => new short[MaxBatchSize],
+                "smallint" or "int2" or "tinyint" => new short[MaxBatchSize],
                 "bigint" or "int8" => new long[MaxBatchSize],
-                "uuid" => new Guid[MaxBatchSize],
+                "uuid" or "uniqueidentifier" or "guid" => new Guid[MaxBatchSize],
                 "boolean" or "bool" or "bit" => new bool[MaxBatchSize],
                 "datetime" or "datetime2" or "timestamp" or "timestamp without time zone" or "timestamp with time zone" or "timestamptz" or "date" => new DateTime[MaxBatchSize],
-                "float" or "double precision" => new double[MaxBatchSize],
+                "real" or "float4" => new float[MaxBatchSize],
+                "float" or "double precision" or "float8" => new double[MaxBatchSize],
                 "decimal" or "numeric" => new decimal[MaxBatchSize],
                 _ => Array.Empty<byte>() // empty placeholder for strings
             };
@@ -278,7 +280,7 @@ public sealed class PostgresSink : IRelationalSink
                     ((bool[])_columnBuffers[i])[_currentRecordIndex] = true;
                 else if (type is "int" or "integer" or "int4")
                     ((int[])_columnBuffers[i])[_currentRecordIndex] = 1;
-                else if (type is "smallint" or "int2")
+                else if (type is "smallint" or "int2" or "tinyint")
                     ((short[])_columnBuffers[i])[_currentRecordIndex] = 1;
                 else
                     AppendStringToBuffer(i, "true"u8);
@@ -292,7 +294,7 @@ public sealed class PostgresSink : IRelationalSink
                     ((bool[])_columnBuffers[i])[_currentRecordIndex] = false;
                 else if (type is "int" or "integer" or "int4")
                     ((int[])_columnBuffers[i])[_currentRecordIndex] = 0;
-                else if (type is "smallint" or "int2")
+                else if (type is "smallint" or "int2" or "tinyint")
                     ((short[])_columnBuffers[i])[_currentRecordIndex] = 0;
                 else
                     AppendStringToBuffer(i, "false"u8);
@@ -354,6 +356,17 @@ public sealed class PostgresSink : IRelationalSink
                     }
                     break;
 
+                case "tinyint":
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out byte byteVal, out _))
+                    {
+                        ((short[])_columnBuffers[i])[_currentRecordIndex] = byteVal;
+                    }
+                    else
+                    {
+                        _nullIndicators[i][_currentRecordIndex] = true;
+                    }
+                    break;
+
                 case "bigint":
                 case "int8":
                     if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out long longVal, out _))
@@ -367,6 +380,8 @@ public sealed class PostgresSink : IRelationalSink
                     break;
 
                 case "uuid":
+                case "uniqueidentifier":
+                case "guid":
                     if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out Guid guidVal, out _))
                     {
                         ((Guid[])_columnBuffers[i])[_currentRecordIndex] = guidVal;
@@ -405,23 +420,33 @@ public sealed class PostgresSink : IRelationalSink
                 case "timestamp with time zone":
                 case "timestamptz":
                 case "date":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out DateTime dtVal, out _, 'O'))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out DateTime dtVal, out int dtConsumed, 'O') &&
+                        dtConsumed == valSpan.Length)
                     {
-                        ((DateTime[])_columnBuffers[i])[_currentRecordIndex] = dtVal;
+                        ((DateTime[])_columnBuffers[i])[_currentRecordIndex] = NormalizePostgresDateTime(type, dtVal);
                     }
-                    else if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out DateTime dtVal2, out _))
+                    else if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out DateTime dtVal2, out int dtConsumed2) &&
+                             dtConsumed2 == valSpan.Length)
                     {
-                        ((DateTime[])_columnBuffers[i])[_currentRecordIndex] = dtVal2;
+                        ((DateTime[])_columnBuffers[i])[_currentRecordIndex] = NormalizePostgresDateTime(type, dtVal2);
                     }
                     else
                     {
                         try
                         {
                             string dateStr = System.Text.Encoding.UTF8.GetString(valSpan);
-                            if (DateTime.TryParse(dateStr, out DateTime dtFallback))
-                                ((DateTime[])_columnBuffers[i])[_currentRecordIndex] = dtFallback;
+                            if (DateTime.TryParse(
+                                    dateStr,
+                                    System.Globalization.CultureInfo.InvariantCulture,
+                                    System.Globalization.DateTimeStyles.RoundtripKind,
+                                    out DateTime dtFallback))
+                            {
+                                ((DateTime[])_columnBuffers[i])[_currentRecordIndex] = NormalizePostgresDateTime(type, dtFallback);
+                            }
                             else
+                            {
                                 _nullIndicators[i][_currentRecordIndex] = true;
+                            }
                         }
                         catch
                         {
@@ -430,8 +455,21 @@ public sealed class PostgresSink : IRelationalSink
                     }
                     break;
 
+                case "real":
+                case "float4":
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out float fltVal, out _))
+                    {
+                        ((float[])_columnBuffers[i])[_currentRecordIndex] = fltVal;
+                    }
+                    else
+                    {
+                        _nullIndicators[i][_currentRecordIndex] = true;
+                    }
+                    break;
+
                 case "float":
                 case "double precision":
+                case "float8":
                     if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out double dblVal, out _))
                     {
                         ((double[])_columnBuffers[i])[_currentRecordIndex] = dblVal;
@@ -479,90 +517,127 @@ public sealed class PostgresSink : IRelationalSink
         _stringBufferOffset += valSpan.Length;
     }
 
+    private async Task<NpgsqlConnection> EnsureOpenConnectionAsync()
+    {
+        if (_connection == null)
+        {
+            _connection = new NpgsqlConnection(_connectionString);
+            await _connection.OpenAsync();
+        }
+        else if (_connection.State != System.Data.ConnectionState.Open)
+        {
+            await _connection.DisposeAsync();
+            _connection = new NpgsqlConnection(_connectionString);
+            await _connection.OpenAsync();
+        }
+
+        return _connection;
+    }
+
     public async Task FlushBatchAsync()
     {
         if (_currentRecordIndex == 0)
             return;
 
-        using var connection = new NpgsqlConnection(_connectionString);
-        await connection.OpenAsync();
+        NpgsqlConnection connection = await EnsureOpenConnectionAsync();
 
-        using (var importer = await connection.BeginBinaryImportAsync(_copySql))
+        try
         {
-            for (int rowIndex = 0; rowIndex < _currentRecordIndex; rowIndex++)
+            using (var importer = await connection.BeginBinaryImportAsync(_copySql))
             {
-                importer.StartRow();
-
-                for (int colIndex = 0; colIndex < _schema.Length; colIndex++)
+                for (int rowIndex = 0; rowIndex < _currentRecordIndex; rowIndex++)
                 {
-                    if (_nullIndicators[colIndex][rowIndex])
+                    importer.StartRow();
+
+                    for (int colIndex = 0; colIndex < _schema.Length; colIndex++)
                     {
-                        importer.WriteNull();
-                        continue;
-                    }
+                        if (_nullIndicators[colIndex][rowIndex])
+                        {
+                            importer.WriteNull();
+                            continue;
+                        }
 
-                    string type = _schema[colIndex].DataTypeLower;
-                    NpgsqlDbType npgsqlType = MapToNpgsqlDbType(type);
+                        string type = _schema[colIndex].DataTypeLower;
+                        NpgsqlDbType npgsqlType = MapToNpgsqlDbType(type);
 
-                    switch (type)
-                    {
-                        case "int":
-                        case "integer":
-                        case "int4":
-                            importer.Write(((int[])_columnBuffers[colIndex])[rowIndex], npgsqlType);
-                            break;
+                        switch (type)
+                        {
+                            case "int":
+                            case "integer":
+                            case "int4":
+                                importer.Write(((int[])_columnBuffers[colIndex])[rowIndex], npgsqlType);
+                                break;
 
-                        case "smallint":
-                        case "int2":
-                            importer.Write(((short[])_columnBuffers[colIndex])[rowIndex], npgsqlType);
-                            break;
+                            case "smallint":
+                            case "int2":
+                            case "tinyint":
+                                importer.Write(((short[])_columnBuffers[colIndex])[rowIndex], npgsqlType);
+                                break;
 
-                        case "bigint":
-                        case "int8":
-                            importer.Write(((long[])_columnBuffers[colIndex])[rowIndex], npgsqlType);
-                            break;
+                            case "bigint":
+                            case "int8":
+                                importer.Write(((long[])_columnBuffers[colIndex])[rowIndex], npgsqlType);
+                                break;
 
-                        case "uuid":
-                            importer.Write(((Guid[])_columnBuffers[colIndex])[rowIndex], npgsqlType);
-                            break;
+                            case "uuid":
+                            case "uniqueidentifier":
+                            case "guid":
+                                importer.Write(((Guid[])_columnBuffers[colIndex])[rowIndex], npgsqlType);
+                                break;
 
-                        case "boolean":
-                        case "bool":
-                        case "bit":
-                            importer.Write(((bool[])_columnBuffers[colIndex])[rowIndex], npgsqlType);
-                            break;
+                            case "boolean":
+                            case "bool":
+                            case "bit":
+                                importer.Write(((bool[])_columnBuffers[colIndex])[rowIndex], npgsqlType);
+                                break;
 
-                        case "datetime":
-                        case "datetime2":
-                        case "timestamp":
-                        case "timestamp without time zone":
-                        case "timestamp with time zone":
-                        case "timestamptz":
-                        case "date":
-                            importer.Write(((DateTime[])_columnBuffers[colIndex])[rowIndex], npgsqlType);
-                            break;
+                            case "datetime":
+                            case "datetime2":
+                            case "timestamp":
+                            case "timestamp without time zone":
+                            case "timestamp with time zone":
+                            case "timestamptz":
+                            case "date":
+                                importer.Write(((DateTime[])_columnBuffers[colIndex])[rowIndex], npgsqlType);
+                                break;
 
-                        case "float":
-                        case "double precision":
-                            importer.Write(((double[])_columnBuffers[colIndex])[rowIndex], npgsqlType);
-                            break;
+                            case "real":
+                            case "float4":
+                                importer.Write(((float[])_columnBuffers[colIndex])[rowIndex], npgsqlType);
+                                break;
 
-                        case "decimal":
-                        case "numeric":
-                            importer.Write(((decimal[])_columnBuffers[colIndex])[rowIndex], npgsqlType);
-                            break;
+                            case "float":
+                            case "double precision":
+                            case "float8":
+                                importer.Write(((double[])_columnBuffers[colIndex])[rowIndex], npgsqlType);
+                                break;
 
-                        default: // varchar, nvarchar, text, character varying
-                            int offset = _stringOffsets[colIndex][rowIndex];
-                            int length = _stringLengths[colIndex][rowIndex];
-                            // Write directly as ReadOnlyMemory<byte> containing raw UTF-8 bytes
-                            importer.Write(_stringBuffer.AsMemory(offset, length), npgsqlType);
-                            break;
+                            case "decimal":
+                            case "numeric":
+                                importer.Write(((decimal[])_columnBuffers[colIndex])[rowIndex], npgsqlType);
+                                break;
+
+                            default: // varchar, nvarchar, text, character varying
+                                int offset = _stringOffsets[colIndex][rowIndex];
+                                int length = _stringLengths[colIndex][rowIndex];
+                                // Write directly as ReadOnlyMemory<byte> containing raw UTF-8 bytes
+                                importer.Write(_stringBuffer.AsMemory(offset, length), npgsqlType);
+                                break;
+                        }
                     }
                 }
-            }
 
-            await importer.CompleteAsync();
+                await importer.CompleteAsync();
+            }
+        }
+        catch
+        {
+            if (_connection != null)
+            {
+                await _connection.DisposeAsync();
+                _connection = null;
+            }
+            throw;
         }
 
         // Reset buffer cursors
@@ -570,19 +645,34 @@ public sealed class PostgresSink : IRelationalSink
         _stringBufferOffset = 0;
     }
 
-    private static NpgsqlDbType MapToNpgsqlDbType(string type)
+    internal static DateTime NormalizePostgresDateTime(string type, DateTime dt)
+    {
+        if (type is "timestamp with time zone" or "timestamptz")
+        {
+            return dt.Kind == DateTimeKind.Unspecified
+                ? DateTime.SpecifyKind(dt, DateTimeKind.Utc)
+                : dt.ToUniversalTime();
+        }
+
+        return dt.Kind == DateTimeKind.Local
+            ? DateTime.SpecifyKind(dt.ToUniversalTime(), DateTimeKind.Unspecified)
+            : DateTime.SpecifyKind(dt, DateTimeKind.Unspecified);
+    }
+
+    internal static NpgsqlDbType MapToNpgsqlDbType(string type)
     {
         return type switch
         {
             "int" or "integer" or "int4" => NpgsqlDbType.Integer,
-            "smallint" or "int2" => NpgsqlDbType.Smallint,
+            "smallint" or "int2" or "tinyint" => NpgsqlDbType.Smallint,
             "bigint" or "int8" => NpgsqlDbType.Bigint,
-            "uuid" => NpgsqlDbType.Uuid,
+            "uuid" or "uniqueidentifier" or "guid" => NpgsqlDbType.Uuid,
             "boolean" or "bool" or "bit" => NpgsqlDbType.Boolean,
             "datetime" or "datetime2" or "timestamp" or "timestamp without time zone" => NpgsqlDbType.Timestamp,
             "timestamp with time zone" or "timestamptz" => NpgsqlDbType.TimestampTz,
             "date" => NpgsqlDbType.Date,
-            "float" or "double precision" => NpgsqlDbType.Double,
+            "real" or "float4" => NpgsqlDbType.Real,
+            "float" or "double precision" or "float8" => NpgsqlDbType.Double,
             "decimal" or "numeric" => NpgsqlDbType.Numeric,
             "json" => NpgsqlDbType.Json,
             "jsonb" => NpgsqlDbType.Jsonb,
@@ -590,9 +680,14 @@ public sealed class PostgresSink : IRelationalSink
         };
     }
 
+    internal bool HasActiveConnection => _connection != null;
     internal int BufferedRecordCount => _currentRecordIndex;
     internal bool IsBufferedNull(int colIndex, int rowIndex) => _nullIndicators[colIndex][rowIndex];
     internal int GetBufferedInt32(int colIndex, int rowIndex) => ((int[])_columnBuffers[colIndex])[rowIndex];
+    internal short GetBufferedInt16(int colIndex, int rowIndex) => ((short[])_columnBuffers[colIndex])[rowIndex];
+    internal float GetBufferedSingle(int colIndex, int rowIndex) => ((float[])_columnBuffers[colIndex])[rowIndex];
+    internal double GetBufferedDouble(int colIndex, int rowIndex) => ((double[])_columnBuffers[colIndex])[rowIndex];
+    internal DateTime GetBufferedDateTime(int colIndex, int rowIndex) => ((DateTime[])_columnBuffers[colIndex])[rowIndex];
     internal bool GetBufferedBoolean(int colIndex, int rowIndex) => ((bool[])_columnBuffers[colIndex])[rowIndex];
     internal Guid GetBufferedGuid(int colIndex, int rowIndex) => ((Guid[])_columnBuffers[colIndex])[rowIndex];
     internal string GetBufferedString(int colIndex, int rowIndex)
@@ -604,9 +699,20 @@ public sealed class PostgresSink : IRelationalSink
 
     public async ValueTask DisposeAsync()
     {
-        if (_currentRecordIndex > 0)
+        try
         {
-            await FlushBatchAsync();
+            if (_currentRecordIndex > 0)
+            {
+                await FlushBatchAsync();
+            }
+        }
+        finally
+        {
+            if (_connection != null)
+            {
+                await _connection.DisposeAsync();
+                _connection = null;
+            }
         }
     }
 }

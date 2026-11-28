@@ -2,6 +2,8 @@ using System;
 using System.Buffers;
 using System.IO;
 using System.IO.MemoryMappedFiles;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.Win32.SafeHandles;
 
 namespace Glacier.Forge;
@@ -33,8 +35,27 @@ public static class HybridIoDispatcher
         }
         else
         {
-            ProcessMemoryMapped(path, processor);
+            ProcessMemoryMapped(path, length, processor);
         }
+    }
+
+    public static Task ProcessFileAsync(
+        string path,
+        long length,
+        Func<ReadOnlyMemory<byte>, Task> processor,
+        CancellationToken cancellationToken = default)
+    {
+        if (length <= 0)
+        {
+            return processor(ReadOnlyMemory<byte>.Empty);
+        }
+
+        if (length < OneMegaByte)
+        {
+            return ProcessRentedArrayAsync(path, (int)length, processor, cancellationToken);
+        }
+
+        return ProcessMemoryMappedAsync(path, length, processor, cancellationToken);
     }
 
     private static void ProcessRentedArray(string path, int length, FileDataProcessor processor)
@@ -65,16 +86,68 @@ public static class HybridIoDispatcher
         }
     }
 
-    private static void ProcessMemoryMapped(string path, FileDataProcessor processor)
+    private static async Task ProcessRentedArrayAsync(
+        string path,
+        int length,
+        Func<ReadOnlyMemory<byte>, Task> processor,
+        CancellationToken cancellationToken)
     {
+        byte[] rented = ArrayPool<byte>.Shared.Rent(length);
+        try
+        {
+            using SafeFileHandle handle = File.OpenHandle(
+                path,
+                FileMode.Open,
+                FileAccess.Read,
+                FileShare.Read,
+                FileOptions.SequentialScan | FileOptions.Asynchronous
+            );
+
+            int totalBytesRead = 0;
+            while (totalBytesRead < length)
+            {
+                int bytesRead = await RandomAccess.ReadAsync(
+                    handle,
+                    rented.AsMemory(totalBytesRead, length - totalBytesRead),
+                    totalBytesRead,
+                    cancellationToken);
+                if (bytesRead == 0) break;
+                totalBytesRead += bytesRead;
+            }
+
+            await processor(rented.AsMemory(0, totalBytesRead));
+        }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(rented);
+        }
+    }
+
+    private static void ProcessMemoryMapped(string path, long requestedLength, FileDataProcessor processor)
+    {
+        using var fs = new FileStream(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            bufferSize: 1,
+            FileOptions.SequentialScan);
+
+        long actualLength = Math.Min(requestedLength, fs.Length);
+        if (actualLength <= 0)
+        {
+            processor([]);
+            return;
+        }
+
         using var mmf = MemoryMappedFile.CreateFromFile(
-            path, 
-            FileMode.Open, 
-            null, 
-            0, 
-            MemoryMappedFileAccess.Read
-        );
-        using var accessor = mmf.CreateViewAccessor(0, 0, MemoryMappedFileAccess.Read);
+            fs,
+            mapName: null,
+            capacity: actualLength,
+            MemoryMappedFileAccess.Read,
+            HandleInheritability.None,
+            leaveOpen: false);
+        using var accessor = mmf.CreateViewAccessor(0, actualLength, MemoryMappedFileAccess.Read);
         
         unsafe
         {
@@ -83,19 +156,19 @@ public static class HybridIoDispatcher
             try
             {
                 byte* start = pointer + accessor.PointerOffset;
-                long capacity = accessor.Capacity;
+                long effectiveLength = Math.Min(actualLength, accessor.Capacity);
 
                 // ReadOnlySpan length is limited to int.MaxValue (2GB).
-                // If capacity is within int.MaxValue, process in one contiguous span.
-                if (capacity <= int.MaxValue)
+                // If effectiveLength is within int.MaxValue, process in one contiguous span.
+                if (effectiveLength <= int.MaxValue)
                 {
-                    var fileData = new ReadOnlySpan<byte>(start, (int)capacity);
+                    var fileData = new ReadOnlySpan<byte>(start, (int)effectiveLength);
                     processor(fileData);
                 }
                 else
                 {
                     const int maxSpanChunk = 1024 * 1024 * 1024; // 1 GB target block
-                    long remaining = capacity;
+                    long remaining = effectiveLength;
                     long offset = 0;
                     while (remaining > 0)
                     {
@@ -129,6 +202,144 @@ public static class HybridIoDispatcher
             {
                 accessor.SafeMemoryMappedViewHandle.ReleasePointer();
             }
+        }
+    }
+
+    private static async Task ProcessMemoryMappedAsync(
+        string path,
+        long requestedLength,
+        Func<ReadOnlyMemory<byte>, Task> processor,
+        CancellationToken cancellationToken)
+    {
+        using var fs = new FileStream(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.Read,
+            bufferSize: 1,
+            FileOptions.SequentialScan);
+
+        long actualLength = Math.Min(requestedLength, fs.Length);
+        if (actualLength <= 0)
+        {
+            await processor(ReadOnlyMemory<byte>.Empty);
+            return;
+        }
+
+        using var mmf = MemoryMappedFile.CreateFromFile(
+            fs,
+            mapName: null,
+            capacity: actualLength,
+            MemoryMappedFileAccess.Read,
+            HandleInheritability.None,
+            leaveOpen: false);
+        using var accessor = mmf.CreateViewAccessor(0, actualLength, MemoryMappedFileAccess.Read);
+
+        long effectiveLength = Math.Min(actualLength, accessor.Capacity);
+        bool pointerAcquired = false;
+        nint baseAddress = 0;
+
+        try
+        {
+            baseAddress = AcquireBaseAddress(accessor);
+            pointerAcquired = true;
+
+            long offset = 0;
+            long remaining = effectiveLength;
+            while (remaining > 0)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                using var manager = CreateChunkManager(baseAddress, offset, remaining, out offset, out remaining);
+                await processor(manager.Memory);
+            }
+        }
+        finally
+        {
+            if (pointerAcquired)
+            {
+                accessor.SafeMemoryMappedViewHandle.ReleasePointer();
+            }
+        }
+    }
+
+    private static unsafe nint AcquireBaseAddress(MemoryMappedViewAccessor accessor)
+    {
+        byte* pointer = null;
+        accessor.SafeMemoryMappedViewHandle.AcquirePointer(ref pointer);
+        return (nint)(pointer + accessor.PointerOffset);
+    }
+
+    private static unsafe UnmanagedMemoryManager CreateChunkManager(
+        nint baseAddress,
+        long offset,
+        long remaining,
+        out long nextOffset,
+        out long nextRemaining)
+    {
+        const int maxSpanChunk = 1024 * 1024 * 1024; // 1 GB target block
+        byte* start = (byte*)baseAddress;
+
+        int chunkLen;
+        if (remaining <= maxSpanChunk)
+        {
+            chunkLen = (int)remaining;
+            nextOffset = offset + chunkLen;
+            nextRemaining = 0;
+        }
+        else
+        {
+            chunkLen = maxSpanChunk;
+            while (chunkLen > 0 && *(start + offset + chunkLen - 1) != (byte)'\n')
+            {
+                chunkLen--;
+            }
+
+            if (chunkLen == 0)
+            {
+                chunkLen = maxSpanChunk;
+            }
+
+            nextOffset = offset + chunkLen;
+            nextRemaining = remaining - chunkLen;
+        }
+
+        return new UnmanagedMemoryManager(start + offset, chunkLen);
+    }
+
+    private sealed unsafe class UnmanagedMemoryManager : MemoryManager<byte>
+    {
+        private byte* _pointer;
+        private readonly int _length;
+
+        public UnmanagedMemoryManager(byte* pointer, int length)
+        {
+            _pointer = pointer;
+            _length = length;
+        }
+
+        public override Span<byte> GetSpan()
+        {
+            byte* ptr = _pointer;
+            ObjectDisposedException.ThrowIf(ptr == null, this);
+            return new Span<byte>(ptr, _length);
+        }
+
+        public override MemoryHandle Pin(int elementIndex = 0)
+        {
+            byte* ptr = _pointer;
+            ObjectDisposedException.ThrowIf(ptr == null, this);
+            if ((uint)elementIndex > (uint)_length)
+                throw new ArgumentOutOfRangeException(nameof(elementIndex));
+            return new MemoryHandle(ptr + elementIndex);
+        }
+
+        public override void Unpin()
+        {
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            _pointer = null;
         }
     }
 }

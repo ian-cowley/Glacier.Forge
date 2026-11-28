@@ -19,11 +19,44 @@ using Xunit;
 
 public class GlacierForgeWebUiTests
 {
-    private static string FindIndexHtmlPath()
+    private static string GetCallerFilePath([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
+
+    private static string FindForgeRepoRoot()
     {
-        string repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
-        return Path.Combine(repoRoot, "src", "Backend", "wwwroot", "index.html");
+        foreach (string? start in new[]
+                 {
+                     AppContext.BaseDirectory,
+                     Directory.GetCurrentDirectory(),
+                     Path.GetDirectoryName(GetCallerFilePath())
+                 })
+        {
+            if (string.IsNullOrWhiteSpace(start) || !Directory.Exists(start))
+            {
+                continue;
+            }
+
+            for (var dir = new DirectoryInfo(Path.GetFullPath(start)); dir != null; dir = dir.Parent)
+            {
+                if (File.Exists(Path.Combine(dir.FullName, "Glacier.Forge.slnx")) &&
+                    File.Exists(Path.Combine(dir.FullName, "src", "Backend", "wwwroot", "index.html")))
+                {
+                    return dir.FullName;
+                }
+
+                string nestedForge = Path.Combine(dir.FullName, "Glacier.Forge");
+                if (File.Exists(Path.Combine(nestedForge, "Glacier.Forge.slnx")) &&
+                    File.Exists(Path.Combine(nestedForge, "src", "Backend", "wwwroot", "index.html")))
+                {
+                    return nestedForge;
+                }
+            }
+        }
+
+        throw new DirectoryNotFoundException("Could not locate Glacier.Forge repository root containing Glacier.Forge.slnx and src/Backend/wwwroot/index.html.");
     }
+
+    private static string FindIndexHtmlPath()
+        => Path.Combine(FindForgeRepoRoot(), "src", "Backend", "wwwroot", "index.html");
 
     private static int GetFreePort()
     {
@@ -121,7 +154,7 @@ public class GlacierForgeWebUiTests
             return;
         }
 
-        string repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        string repoRoot = FindForgeRepoRoot();
         int port = GetFreePort();
         string baseUrl = $"http://127.0.0.1:{port}";
 
@@ -132,30 +165,51 @@ public class GlacierForgeWebUiTests
             Arguments = $"run --project \"{Path.Combine(backendDir, "Backend.csproj")}\" --no-build -c Release",
             WorkingDirectory = backendDir,
             UseShellExecute = false,
-            CreateNoWindow = true
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
         };
         psi.Environment["PORT"] = port.ToString();
 
         using var proc = Process.Start(psi);
         Assert.NotNull(proc);
+        proc.OutputDataReceived += (_, _) => { };
+        proc.ErrorDataReceived += (_, _) => { };
+        proc.BeginOutputReadLine();
+        proc.BeginErrorReadLine();
 
         try
         {
+            bool ready = false;
             using var probe = new HttpClient();
             for (int i = 0; i < 40; i++)
             {
+                if (proc.HasExited)
+                {
+                    throw new InvalidOperationException($"Backend process exited prematurely with code {proc.ExitCode}.");
+                }
+
                 try
                 {
                     var resp = await probe.GetAsync(baseUrl);
-                    if (resp.IsSuccessStatusCode) break;
+                    if (resp.IsSuccessStatusCode)
+                    {
+                        ready = true;
+                        break;
+                    }
                 }
                 catch { }
                 await Task.Delay(250);
             }
+            Assert.True(ready, "Backend process did not become ready within 10s.");
 
             var pageErrors = new List<string>();
             using var playwright = await Playwright.CreateAsync();
-            await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Headless = true, Channel = "msedge" });
+            await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
+            {
+                Headless = true,
+                Channel = OperatingSystem.IsWindows() ? "msedge" : null
+            });
             var page = await browser.NewPageAsync();
             page.PageError += (_, err) => pageErrors.Add(err);
 
@@ -203,7 +257,11 @@ public class GlacierForgeWebUiTests
         {
             try
             {
-                if (!proc!.HasExited) proc.Kill(entireProcessTree: true);
+                if (!proc.HasExited)
+                {
+                    proc.Kill(entireProcessTree: true);
+                    await proc.WaitForExitAsync();
+                }
             }
             catch { }
         }

@@ -7,15 +7,39 @@
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <UserSecretsId>f34b054f-c873-4b64-9d11-bb0b3f033a4a</UserSecretsId>
     
     <!-- Native AOT compilation flags -->
     <PublishAot>true</PublishAot>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <TrimMode>partial</TrimMode>
+    <!-- Microsoft.Data.SqlClient / ConfigurationManager are not AOT-annotated; TrimMode=partial keeps them untrimmed -->
+    <NoWarn>$(NoWarn);IL2104;IL3053</NoWarn>
 
-    <!-- Inject the exact UTC build date into the assembly metadata -->
-    <SourceRevisionId>build$([System.DateTime]::UtcNow.ToString("yyyyMMddHHmmss"))</SourceRevisionId>
+    <!-- Inject the exact UTC build date into compile-time constant & assembly metadata -->
+    <_BuildUtcTimestamp>$([System.DateTime]::UtcNow.ToString("yyyyMMddHHmmss"))</_BuildUtcTimestamp>
+    <SourceRevisionId>build$(_BuildUtcTimestamp)</SourceRevisionId>
   </PropertyGroup>
+
+  <Target Name="GenerateBuildTimestampSource" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <_BuildTimestampFile>$(IntermediateOutputPath)BuildTimestamp.g.cs</_BuildTimestampFile>
+      <_BuildTimestampCode>// &lt;auto-generated /&gt;
+namespace Glacier.Forge%3B
+
+internal static class BuildMetadata
+{
+    public const string UtcTimestamp = "$(_BuildUtcTimestamp)"%3B
+}
+</_BuildTimestampCode>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_BuildTimestampFile)" Lines="$(_BuildTimestampCode)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(_BuildTimestampFile)" />
+      <FileWrites Include="$(_BuildTimestampFile)" />
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <!-- Copy local appsettings.json to output directory only if present -->
@@ -26,9 +50,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.2" />
-    <PackageReference Include="Npgsql" Version="10.0.3" />
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" />
   </ItemGroup>
 
 </Project>

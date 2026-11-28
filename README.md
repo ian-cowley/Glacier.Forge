@@ -170,6 +170,7 @@ Glacier.Forge --db <sqlserver|postgres> --table <schema.table_name> [options]
 | `--table` | `-t` | **Yes** | Destination table name (e.g., `dbo.events` or `public.events`). |
 | `--conn` | `-c` | No | Database connection string. Defaults to configuration or User Secrets. |
 | `--file` | `-f` | No | Local `.jsonl` file path. If omitted, streams from `stdin`. |
+| `--dlq-file` | — | No | Optional path to write rejected raw JSONL records for dead-letter recovery. |
 | `--map` | `-m` | No | Comma-separated dynamic field mappings (e.g., `source_col:TargetCol`). |
 | `--key` | `-k` | No | Optional ECDSA P-256 cryptographic enterprise license key. |
 | `--help` | `-h`, `-?` | No | Display command-line usage instructions. |

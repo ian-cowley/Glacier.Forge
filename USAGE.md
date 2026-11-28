@@ -45,6 +45,7 @@ Glacier.Forge --db <sqlserver|postgres> --table <schema.table_name> [options]
 | `--table` | `-t` | **Yes** | String (e.g., `public.events`, `dbo.users`) | Specifies the destination table name. You can include a schema prefix. |
 | `--conn` | `-c`, `--connection` | No | ADO.NET Connection String | Database connection string. If omitted, the engine reads configuration providers. |
 | `--file` | `-f` | No | File system path | Local path to a `.jsonl` file. If omitted, the engine reads from standard input (`stdin`). |
+| `--dlq-file` | — | No | File system path | Optional dead-letter queue file path to capture rejected raw JSONL lines. |
 | `--map` | `-m` | No | Comma-separated pairs | Dynamic key-to-column mappings (e.g., `jsonKey:dbColumn`). |
 | `--key` | `-k` | No | Base64 token string | Optional ECDSA P-256 enterprise digital license key. |
 | `--help` | `-h`, `-?` | No | None | Prints CLI parameter instructions to the terminal. |

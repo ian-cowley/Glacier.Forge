@@ -120,7 +120,12 @@ public sealed class SchemaValidator
                 {
                     return reader.TryGetInt32(out _);
                 }
-                return System.Buffers.Text.Utf8Parser.TryParse(reader.ValueSpan, out int _, out _);
+                if (reader.TokenType == JsonTokenType.String)
+                {
+                    var numSpan = reader.ValueSpan;
+                    return System.Buffers.Text.Utf8Parser.TryParse(numSpan, out int _, out int bytesConsumed) && bytesConsumed == numSpan.Length;
+                }
+                return false;
 
             case "smallint":
             case "int2":
@@ -128,7 +133,28 @@ public sealed class SchemaValidator
                 {
                     return reader.TryGetInt16(out _);
                 }
-                return System.Buffers.Text.Utf8Parser.TryParse(reader.ValueSpan, out short _, out _);
+                if (reader.TokenType == JsonTokenType.String)
+                {
+                    var numSpan = reader.ValueSpan;
+                    return System.Buffers.Text.Utf8Parser.TryParse(numSpan, out short _, out int bytesConsumed) && bytesConsumed == numSpan.Length;
+                }
+                return false;
+
+            case "tinyint":
+                if (reader.TokenType == JsonTokenType.Number)
+                {
+                    return reader.TryGetByte(out _);
+                }
+                if (reader.TokenType == JsonTokenType.True || reader.TokenType == JsonTokenType.False)
+                {
+                    return true;
+                }
+                if (reader.TokenType == JsonTokenType.String)
+                {
+                    var numSpan = reader.ValueSpan;
+                    return System.Buffers.Text.Utf8Parser.TryParse(numSpan, out byte _, out int bytesConsumed) && bytesConsumed == numSpan.Length;
+                }
+                return false;
 
             case "bigint":
             case "int8":
@@ -136,7 +162,12 @@ public sealed class SchemaValidator
                 {
                     return reader.TryGetInt64(out _);
                 }
-                return System.Buffers.Text.Utf8Parser.TryParse(reader.ValueSpan, out long _, out _);
+                if (reader.TokenType == JsonTokenType.String)
+                {
+                    var numSpan = reader.ValueSpan;
+                    return System.Buffers.Text.Utf8Parser.TryParse(numSpan, out long _, out int bytesConsumed) && bytesConsumed == numSpan.Length;
+                }
+                return false;
 
             case "uuid":
             case "uniqueidentifier":
@@ -217,15 +248,34 @@ public sealed class SchemaValidator
                 var span = reader.ValueSpan;
                 if (span.SequenceEqual("true"u8) || span.SequenceEqual("1"u8)) return true;
                 if (span.SequenceEqual("false"u8) || span.SequenceEqual("0"u8)) return true;
-                return System.Buffers.Text.Utf8Parser.TryParse(span, out bool _, out _);
+                return System.Buffers.Text.Utf8Parser.TryParse(span, out bool _, out int boolConsumed) && boolConsumed == span.Length;
+
+            case "real":
+            case "float4":
+                if (reader.TokenType == JsonTokenType.Number)
+                {
+                    return reader.TryGetSingle(out _);
+                }
+                if (reader.TokenType == JsonTokenType.String)
+                {
+                    var numSpan = reader.ValueSpan;
+                    return System.Buffers.Text.Utf8Parser.TryParse(numSpan, out float _, out int bytesConsumed) && bytesConsumed == numSpan.Length;
+                }
+                return false;
 
             case "float":
             case "double precision":
+            case "float8":
                 if (reader.TokenType == JsonTokenType.Number)
                 {
                     return reader.TryGetDouble(out _);
                 }
-                return System.Buffers.Text.Utf8Parser.TryParse(reader.ValueSpan, out double _, out _);
+                if (reader.TokenType == JsonTokenType.String)
+                {
+                    var numSpan = reader.ValueSpan;
+                    return System.Buffers.Text.Utf8Parser.TryParse(numSpan, out double _, out int bytesConsumed) && bytesConsumed == numSpan.Length;
+                }
+                return false;
 
             case "decimal":
             case "numeric":
@@ -233,7 +283,12 @@ public sealed class SchemaValidator
                 {
                     return reader.TryGetDecimal(out _);
                 }
-                return System.Buffers.Text.Utf8Parser.TryParse(reader.ValueSpan, out decimal _, out _);
+                if (reader.TokenType == JsonTokenType.String)
+                {
+                    var numSpan = reader.ValueSpan;
+                    return System.Buffers.Text.Utf8Parser.TryParse(numSpan, out decimal _, out int bytesConsumed) && bytesConsumed == numSpan.Length;
+                }
+                return false;
 
             default:
                 return true;

@@ -19,6 +19,7 @@ public static class Program
         string? licenseKey = null;
         string? inputFilePath = null;
         string? customMapInput = null;
+        string? dlqFilePath = null;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -44,6 +45,9 @@ public static class Program
                     break;
                 case "--map" or "-m" when i + 1 < args.Length:
                     customMapInput = args[++i];
+                    break;
+                case "--dlq-file" when i + 1 < args.Length:
+                    dlqFilePath = args[++i];
                     break;
             }
         }
@@ -156,6 +160,8 @@ public static class Program
             await sink.InitializeAsync(connString, tableName, columns);
 
             // 4. Ingest from file or stdin
+            await using System.IO.FileStream? dlqStream = OpenDlqFileStream(dlqFilePath);
+
             if (!string.IsNullOrWhiteSpace(inputFilePath))
             {
                 if (!System.IO.File.Exists(inputFilePath))
@@ -165,7 +171,14 @@ public static class Program
                 }
 
                 Console.WriteLine($"Reading from file: {inputFilePath}...");
-                await IngestFileAsync(inputFilePath, sink, validator, columns);
+                if (dlqStream == null)
+                {
+                    await IngestFileAsync(inputFilePath, sink, validator, columns);
+                }
+                else
+                {
+                    await IngestFileWithDlqAsync(inputFilePath, sink, validator, columns, dlqStream);
+                }
             }
             else
             {
@@ -173,7 +186,12 @@ public static class Program
                 var reader = PipeReader.Create(stdinStream);
 
                 Console.WriteLine("Listening to stdin for JSONL streaming...");
-                await IngestStreamAsync(reader, sink, validator, columns);
+                await IngestStreamAsync(reader, sink, validator, columns, dlqStream);
+            }
+
+            if (dlqStream != null)
+            {
+                await dlqStream.FlushAsync();
             }
 
             return 0;
@@ -276,7 +294,40 @@ public static class Program
         return [.. columns];
     }
 
-    private static async Task IngestStreamAsync(PipeReader reader, IRelationalSink sink, SchemaValidator validator, ColumnSchema[] schema)
+    private static System.IO.FileStream? OpenDlqFileStream(string? dlqFilePath)
+    {
+        if (string.IsNullOrWhiteSpace(dlqFilePath))
+        {
+            return null;
+        }
+
+        string? dlqDir = System.IO.Path.GetDirectoryName(dlqFilePath);
+        if (!string.IsNullOrWhiteSpace(dlqDir))
+        {
+            System.IO.Directory.CreateDirectory(dlqDir);
+        }
+
+        return new System.IO.FileStream(
+            dlqFilePath,
+            System.IO.FileMode.Create,
+            System.IO.FileAccess.Write,
+            System.IO.FileShare.Read,
+            bufferSize: 65536,
+            System.IO.FileOptions.SequentialScan);
+    }
+
+    private static void WriteDlqLine(System.IO.Stream dlqStream, ReadOnlySpan<byte> lineBytes)
+    {
+        dlqStream.Write(lineBytes);
+        dlqStream.WriteByte((byte)'\n');
+    }
+
+    internal static async Task IngestStreamAsync(
+        PipeReader reader,
+        IRelationalSink sink,
+        SchemaValidator validator,
+        ColumnSchema[] schema,
+        System.IO.Stream? dlqStream = null)
     {
         const int maxBatchSize = 10000;
         int processedCount = 0;
@@ -292,15 +343,18 @@ public static class Program
             {
                 processedCount++;
 
-                bool success = ProcessLine(line, sink, validator, schema);
+                bool success = ProcessLine(line, sink, validator, schema, processedCount, dlqStream);
                 if (success)
-                    successCount++;
-                else
-                    failCount++;
-
-                if (successCount > 0 && successCount % maxBatchSize == 0)
                 {
-                    await sink.FlushBatchAsync();
+                    successCount++;
+                    if (successCount % maxBatchSize == 0)
+                    {
+                        await sink.FlushBatchAsync();
+                    }
+                }
+                else
+                {
+                    failCount++;
                 }
             }
 
@@ -311,7 +365,7 @@ public static class Program
                 if (!buffer.IsEmpty)
                 {
                     processedCount++;
-                    bool success = ProcessLine(buffer, sink, validator, schema);
+                    bool success = ProcessLine(buffer, sink, validator, schema, processedCount, dlqStream);
                     if (success)
                         successCount++;
                     else
@@ -322,77 +376,130 @@ public static class Program
         }
 
         await sink.FlushBatchAsync();
+        if (dlqStream != null)
+        {
+            await dlqStream.FlushAsync();
+        }
         Console.WriteLine($"Ingestion completed. Total parsed: {processedCount}, Imported: {successCount}, Rejected/Dropped (DLQ): {failCount}");
     }
 
-    private static async Task IngestFileAsync(string filePath, IRelationalSink sink, SchemaValidator validator, ColumnSchema[] schema)
+    private static Task IngestFileAsync(string filePath, IRelationalSink sink, SchemaValidator validator, ColumnSchema[] schema)
+        => IngestFileWithDlqAsync(filePath, sink, validator, schema, dlqStream: null);
+
+    internal static async Task IngestFileWithDlqAsync(
+        string filePath,
+        IRelationalSink sink,
+        SchemaValidator validator,
+        ColumnSchema[] schema,
+        System.IO.Stream? dlqStream)
     {
         var fileInfo = new System.IO.FileInfo(filePath);
         int processedCount = 0;
         int successCount = 0;
         int failCount = 0;
+        int bufferedInCurrentBatch = 0;
         const int maxBatchSize = 10000;
 
-        Exception? innerException = null;
-
-        HybridIoDispatcher.ProcessFile(filePath, fileInfo.Length, data =>
+        await HybridIoDispatcher.ProcessFileAsync(filePath, fileInfo.Length, async data =>
         {
-            try
+            int offset = 0;
+            while (offset < data.Length)
             {
-                ReadOnlySpan<byte> remaining = data;
-                while (remaining.Length > 0)
+                bool needsFlush = ProcessChunkUntilBatchFull(
+                    data.Span[offset..],
+                    sink,
+                    validator,
+                    schema,
+                    dlqStream,
+                    maxBatchSize,
+                    ref offset,
+                    ref processedCount,
+                    ref successCount,
+                    ref failCount,
+                    ref bufferedInCurrentBatch);
+
+                if (needsFlush)
                 {
-                    int nextNewline = remaining.IndexOf((byte)'\n');
-                    ReadOnlySpan<byte> lineBytes;
-                    if (nextNewline >= 0)
-                    {
-                        lineBytes = remaining[..nextNewline];
-                        remaining = remaining[(nextNewline + 1)..];
-                    }
-                    else
-                    {
-                        lineBytes = remaining;
-                        remaining = [];
-                    }
-
-                    if (lineBytes.Length > 0 && lineBytes[^1] == (byte)'\r')
-                    {
-                        lineBytes = lineBytes[..^1];
-                    }
-
-                    if (lineBytes.IsEmpty) continue;
-
-                    processedCount++;
-
-                    bool success = ProcessRecord(lineBytes, sink, validator, schema);
-                    if (success)
-                    {
-                        successCount++;
-                        if (successCount % maxBatchSize == 0)
-                        {
-                            sink.FlushBatchAsync().GetAwaiter().GetResult();
-                        }
-                    }
-                    else
-                    {
-                        failCount++;
-                        Console.Error.WriteLine($"[DLQ] Rejected invalid record #{processedCount} ({lineBytes.Length} bytes).");
-                    }
+                    await sink.FlushBatchAsync();
+                    bufferedInCurrentBatch = 0;
                 }
-            }
-            catch (Exception ex)
-            {
-                innerException = ex;
             }
         });
 
-        if (innerException != null)
+        await sink.FlushBatchAsync();
+        if (dlqStream != null)
         {
-            throw innerException;
+            await dlqStream.FlushAsync();
+        }
+        Console.WriteLine($"Ingestion completed. Total parsed: {processedCount}, Imported: {successCount}, Rejected/Dropped (DLQ): {failCount}");
+    }
+
+    private static bool ProcessChunkUntilBatchFull(
+        ReadOnlySpan<byte> remaining,
+        IRelationalSink sink,
+        SchemaValidator validator,
+        ColumnSchema[] schema,
+        System.IO.Stream? dlqStream,
+        int maxBatchSize,
+        ref int offset,
+        ref int processedCount,
+        ref int successCount,
+        ref int failCount,
+        ref int bufferedInCurrentBatch)
+    {
+        int localConsumed = 0;
+        while (remaining.Length > 0)
+        {
+            int nextNewline = remaining.IndexOf((byte)'\n');
+            ReadOnlySpan<byte> lineBytes;
+            int consumedForLine;
+            if (nextNewline >= 0)
+            {
+                lineBytes = remaining[..nextNewline];
+                consumedForLine = nextNewline + 1;
+            }
+            else
+            {
+                lineBytes = remaining;
+                consumedForLine = remaining.Length;
+            }
+
+            localConsumed += consumedForLine;
+            remaining = remaining[consumedForLine..];
+
+            if (lineBytes.Length > 0 && lineBytes[^1] == (byte)'\r')
+            {
+                lineBytes = lineBytes[..^1];
+            }
+
+            if (lineBytes.IsEmpty) continue;
+
+            processedCount++;
+
+            bool success = ProcessRecord(lineBytes, sink, validator, schema);
+            if (success)
+            {
+                successCount++;
+                bufferedInCurrentBatch++;
+                if (bufferedInCurrentBatch >= maxBatchSize)
+                {
+                    offset += localConsumed;
+                    return true;
+                }
+            }
+            else
+            {
+                failCount++;
+                Console.Error.WriteLine($"[DLQ] Rejected invalid record #{processedCount} ({lineBytes.Length} bytes).");
+                if (dlqStream != null)
+                {
+                    WriteDlqLine(dlqStream, lineBytes);
+                }
+            }
         }
 
-        await sink.FlushBatchAsync();
-        Console.WriteLine($"Ingestion completed. Total parsed: {processedCount}, Imported: {successCount}, Rejected/Dropped (DLQ): {failCount}");
+        offset += localConsumed;
+        return false;
     }
 
     private static bool TryReadLine(ref ReadOnlySequence<byte> buffer, out ReadOnlySequence<byte> line)
@@ -409,7 +516,13 @@ public static class Program
         return true;
     }
 
-    private static bool ProcessLine(ReadOnlySequence<byte> line, IRelationalSink sink, SchemaValidator validator, ColumnSchema[] schema)
+    private static bool ProcessLine(
+        ReadOnlySequence<byte> line,
+        IRelationalSink sink,
+        SchemaValidator validator,
+        ColumnSchema[] schema,
+        int recordNumber,
+        System.IO.Stream? dlqStream)
     {
         int byteLength = (int)line.Length;
         if (byteLength == 0) return false;
@@ -434,7 +547,11 @@ public static class Program
             bool success = ProcessRecord(lineBytes, sink, validator, schema);
             if (!success)
             {
-                Console.Error.WriteLine($"[DLQ] Rejected invalid record ({lineBytes.Length} bytes).");
+                Console.Error.WriteLine($"[DLQ] Rejected invalid record #{recordNumber} ({lineBytes.Length} bytes).");
+                if (dlqStream != null)
+                {
+                    WriteDlqLine(dlqStream, lineBytes);
+                }
             }
             return success;
         }
@@ -450,169 +567,189 @@ public static class Program
         sink.StartRecord();
 
         bool recordValid = true;
-        Span<bool> presentFields = stackalloc bool[schema.Length];
+        bool[]? rentedPresent = null;
+        Span<bool> presentFields = schema.Length <= 1024
+            ? stackalloc bool[schema.Length]
+            : (rentedPresent = ArrayPool<bool>.Shared.Rent(schema.Length)).AsSpan(0, schema.Length);
         presentFields.Clear();
         Span<byte> unescapeScratch = stackalloc byte[1024];
 
         try
         {
-            var reader = new System.Text.Json.Utf8JsonReader(byteLine);
-
-            if (!reader.Read() || reader.TokenType != System.Text.Json.JsonTokenType.StartObject)
+            try
             {
-                sink.EndRecord(false, byteLine);
-                return false;
-            }
+                var reader = new System.Text.Json.Utf8JsonReader(byteLine);
 
-            while (reader.Read())
-            {
-                if (reader.TokenType == System.Text.Json.JsonTokenType.EndObject)
+                if (!reader.Read() || reader.TokenType != System.Text.Json.JsonTokenType.StartObject)
                 {
-                    break;
+                    sink.EndRecord(false, byteLine);
+                    return false;
                 }
 
-                if (reader.TokenType == System.Text.Json.JsonTokenType.PropertyName)
+                bool sawEndObject = false;
+                while (reader.Read())
                 {
-                    bool matched;
-                    ColumnSchema colSchema;
-
-                    if (reader.HasValueSequence || reader.ValueSpan.IndexOf((byte)'\\') >= 0)
+                    if (reader.TokenType == System.Text.Json.JsonTokenType.EndObject)
                     {
-                        int maxPropBytes = reader.HasValueSequence ? checked((int)reader.ValueSequence.Length) : reader.ValueSpan.Length;
-                        if (maxPropBytes <= unescapeScratch.Length)
-                        {
-                            int propLen = reader.CopyString(unescapeScratch);
-                            matched = validator.TryMatchColumn(unescapeScratch[..propLen], out colSchema);
-                        }
-                        else
-                        {
-                            byte[] rentedProp = ArrayPool<byte>.Shared.Rent(maxPropBytes);
-                            try
-                            {
-                                int propLen = reader.CopyString(rentedProp);
-                                matched = validator.TryMatchColumn(rentedProp.AsSpan(0, propLen), out colSchema);
-                            }
-                            finally
-                            {
-                                ArrayPool<byte>.Shared.Return(rentedProp);
-                            }
-                        }
-                    }
-                    else
-                    {
-                        matched = validator.TryMatchColumn(reader.ValueSpan, out colSchema);
+                        sawEndObject = true;
+                        break;
                     }
 
-                    if (matched)
+                    if (reader.TokenType == System.Text.Json.JsonTokenType.PropertyName)
                     {
-                        if (!reader.Read())
-                        {
-                            recordValid = false;
-                            break;
-                        }
+                        bool matched;
+                        ColumnSchema colSchema;
 
-                        if (SchemaValidator.IsValidFormat(colSchema, ref reader))
+                        if (reader.HasValueSequence || reader.ValueSpan.IndexOf((byte)'\\') >= 0)
                         {
-                            if (reader.TokenType == System.Text.Json.JsonTokenType.Null)
+                            int maxPropBytes = reader.HasValueSequence ? checked((int)reader.ValueSequence.Length) : reader.ValueSpan.Length;
+                            if (maxPropBytes <= unescapeScratch.Length)
                             {
-                                sink.WriteField(colSchema.Index, ReadOnlySpan<byte>.Empty, byteLine, FieldValueKind.Null);
-                            }
-                            else if (colSchema.DataTypeLower is "json" or "jsonb")
-                            {
-                                int start = (int)reader.TokenStartIndex;
-                                if (reader.TokenType is System.Text.Json.JsonTokenType.StartObject or System.Text.Json.JsonTokenType.StartArray)
-                                {
-                                    if (!reader.TrySkip())
-                                    {
-                                        recordValid = false;
-                                        break;
-                                    }
-                                }
-                                int end = (int)reader.BytesConsumed;
-                                sink.WriteField(colSchema.Index, byteLine.Slice(start, end - start), byteLine, FieldValueKind.RawJson);
-                            }
-                            else if (reader.TokenType == System.Text.Json.JsonTokenType.True)
-                            {
-                                sink.WriteField(colSchema.Index, "true"u8, byteLine, FieldValueKind.BooleanTrue);
-                            }
-                            else if (reader.TokenType == System.Text.Json.JsonTokenType.False)
-                            {
-                                sink.WriteField(colSchema.Index, "false"u8, byteLine, FieldValueKind.BooleanFalse);
-                            }
-                            else if (reader.TokenType == System.Text.Json.JsonTokenType.String && (reader.HasValueSequence || reader.ValueSpan.IndexOf((byte)'\\') >= 0))
-                            {
-                                int maxValBytes = reader.HasValueSequence ? checked((int)reader.ValueSequence.Length) : reader.ValueSpan.Length;
-                                if (maxValBytes <= unescapeScratch.Length)
-                                {
-                                    int written = reader.CopyString(unescapeScratch);
-                                    sink.WriteField(colSchema.Index, unescapeScratch[..written], byteLine, FieldValueKind.ScalarOrString);
-                                }
-                                else
-                                {
-                                    byte[] rentedVal = ArrayPool<byte>.Shared.Rent(maxValBytes);
-                                    try
-                                    {
-                                        int written = reader.CopyString(rentedVal);
-                                        sink.WriteField(colSchema.Index, rentedVal.AsSpan(0, written), byteLine, FieldValueKind.ScalarOrString);
-                                    }
-                                    finally
-                                    {
-                                        ArrayPool<byte>.Shared.Return(rentedVal);
-                                    }
-                                }
+                                int propLen = reader.CopyString(unescapeScratch);
+                                matched = validator.TryMatchColumn(unescapeScratch[..propLen], out colSchema);
                             }
                             else
                             {
-                                sink.WriteField(colSchema.Index, reader.ValueSpan, byteLine, FieldValueKind.ScalarOrString);
+                                byte[] rentedProp = ArrayPool<byte>.Shared.Rent(maxPropBytes);
+                                try
+                                {
+                                    int propLen = reader.CopyString(rentedProp);
+                                    matched = validator.TryMatchColumn(rentedProp.AsSpan(0, propLen), out colSchema);
+                                }
+                                finally
+                                {
+                                    ArrayPool<byte>.Shared.Return(rentedProp);
+                                }
                             }
-
-                            presentFields[colSchema.Index] = true;
                         }
                         else
                         {
-                            recordValid = false;
-                            break;
-                        }
-                    }
-                    else
-                    {
-                        if (!reader.Read())
-                        {
-                            recordValid = false;
-                            break;
+                            matched = validator.TryMatchColumn(reader.ValueSpan, out colSchema);
                         }
 
-                        if (reader.TokenType is System.Text.Json.JsonTokenType.StartObject or System.Text.Json.JsonTokenType.StartArray)
+                        if (matched)
                         {
-                            if (!reader.TrySkip())
+                            if (!reader.Read())
+                            {
+                                recordValid = false;
+                                break;
+                            }
+
+                            if (SchemaValidator.IsValidFormat(colSchema, ref reader))
+                            {
+                                if (reader.TokenType == System.Text.Json.JsonTokenType.Null)
+                                {
+                                    sink.WriteField(colSchema.Index, ReadOnlySpan<byte>.Empty, byteLine, FieldValueKind.Null);
+                                }
+                                else if (colSchema.DataTypeLower is "json" or "jsonb")
+                                {
+                                    int start = (int)reader.TokenStartIndex;
+                                    if (reader.TokenType is System.Text.Json.JsonTokenType.StartObject or System.Text.Json.JsonTokenType.StartArray)
+                                    {
+                                        if (!reader.TrySkip())
+                                        {
+                                            recordValid = false;
+                                            break;
+                                        }
+                                    }
+                                    int end = (int)reader.BytesConsumed;
+                                    sink.WriteField(colSchema.Index, byteLine.Slice(start, end - start), byteLine, FieldValueKind.RawJson);
+                                }
+                                else if (reader.TokenType == System.Text.Json.JsonTokenType.True)
+                                {
+                                    sink.WriteField(colSchema.Index, "true"u8, byteLine, FieldValueKind.BooleanTrue);
+                                }
+                                else if (reader.TokenType == System.Text.Json.JsonTokenType.False)
+                                {
+                                    sink.WriteField(colSchema.Index, "false"u8, byteLine, FieldValueKind.BooleanFalse);
+                                }
+                                else if (reader.TokenType == System.Text.Json.JsonTokenType.String && (reader.HasValueSequence || reader.ValueSpan.IndexOf((byte)'\\') >= 0))
+                                {
+                                    int maxValBytes = reader.HasValueSequence ? checked((int)reader.ValueSequence.Length) : reader.ValueSpan.Length;
+                                    if (maxValBytes <= unescapeScratch.Length)
+                                    {
+                                        int written = reader.CopyString(unescapeScratch);
+                                        sink.WriteField(colSchema.Index, unescapeScratch[..written], byteLine, FieldValueKind.ScalarOrString);
+                                    }
+                                    else
+                                    {
+                                        byte[] rentedVal = ArrayPool<byte>.Shared.Rent(maxValBytes);
+                                        try
+                                        {
+                                            int written = reader.CopyString(rentedVal);
+                                            sink.WriteField(colSchema.Index, rentedVal.AsSpan(0, written), byteLine, FieldValueKind.ScalarOrString);
+                                        }
+                                        finally
+                                        {
+                                            ArrayPool<byte>.Shared.Return(rentedVal);
+                                        }
+                                    }
+                                }
+                                else
+                                {
+                                    sink.WriteField(colSchema.Index, reader.ValueSpan, byteLine, FieldValueKind.ScalarOrString);
+                                }
+
+                                presentFields[colSchema.Index] = true;
+                            }
+                            else
                             {
                                 recordValid = false;
                                 break;
                             }
                         }
+                        else
+                        {
+                            if (!reader.Read())
+                            {
+                                recordValid = false;
+                                break;
+                            }
+
+                            if (reader.TokenType is System.Text.Json.JsonTokenType.StartObject or System.Text.Json.JsonTokenType.StartArray)
+                            {
+                                if (!reader.TrySkip())
+                                {
+                                    recordValid = false;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (recordValid && (!sawEndObject || reader.Read()))
+                {
+                    recordValid = false;
+                }
+            }
+            catch
+            {
+                recordValid = false;
+            }
+
+            if (recordValid)
+            {
+                for (int i = 0; i < schema.Length; i++)
+                {
+                    if (!presentFields[i] && !schema[i].IsNullable)
+                    {
+                        recordValid = false;
+                        break;
                     }
                 }
             }
-        }
-        catch
-        {
-            recordValid = false;
-        }
 
-        if (recordValid)
+            sink.EndRecord(recordValid, byteLine);
+            return recordValid;
+        }
+        finally
         {
-            for (int i = 0; i < schema.Length; i++)
+            if (rentedPresent != null)
             {
-                if (!presentFields[i] && !schema[i].IsNullable)
-                {
-                    recordValid = false;
-                    break;
-                }
+                ArrayPool<bool>.Shared.Return(rentedPresent);
             }
         }
-
-        sink.EndRecord(recordValid, byteLine);
-        return recordValid;
     }
 
     private static string? GetConnectionStringFromConfig(DatabaseType dbType)
@@ -697,6 +834,7 @@ public static class Program
           --table, -t <table_name>                 Target table name (e.g. dbo.users or public.users) (Required)
           --conn, --connection, -c <conn_string>   Database connection string (falls back to config/secrets)
           --file, -f <file_path>                   JSONL file path (if omitted, streams from stdin)
+          --dlq-file <file_path>                   Write rejected raw JSONL records to a dead-letter file
           --map, -m <json_key:col_name,...>        Map arbitrary JSON property names to DB columns
           --key, -k <license_key>                  Optional enterprise audit license key
           --help, -h                               Display this help information

@@ -119,6 +119,16 @@ public static class LicenseManager
             return OverrideBuildDate.Value;
         }
 
+        if (DateTime.TryParseExact(
+            BuildMetadata.UtcTimestamp,
+            "yyyyMMddHHmmss",
+            System.Globalization.CultureInfo.InvariantCulture,
+            System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
+            out DateTime compileTimeBuildDate))
+        {
+            return compileTimeBuildDate;
+        }
+
         var attribute = Assembly.GetExecutingAssembly().GetCustomAttribute<AssemblyInformationalVersionAttribute>();
         if (attribute?.InformationalVersion != null)
         {
@@ -131,7 +141,7 @@ public static class LicenseManager
                     dateString, 
                     "yyyyMMddHHmmss", 
                     System.Globalization.CultureInfo.InvariantCulture, 
-                    System.Globalization.DateTimeStyles.AssumeUniversal, 
+                    System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal, 
                     out DateTime buildDate))
                 {
                     return buildDate;
