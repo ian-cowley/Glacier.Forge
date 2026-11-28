@@ -68,6 +68,6 @@ Measured in Release on Windows 11 with .NET 10.0.15 and an AMD Ryzen AI 9 HX 370
 
 ## License & Credits
 
-Licensed under the [MIT License](LICENSE). Copyright (c) 2026 Ian Cowley.
+Licensed under the [MIT License](https://opensource.org/licenses/MIT). Copyright (c) 2026 Ian Cowley.
 
 Developed by Ian Cowley, Antigravity (Google DeepMind) and Claude.
