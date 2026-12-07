@@ -65,6 +65,7 @@ Measured in Release on Windows 11 with .NET 10.0.15 and an AMD Ryzen AI 9 HX 370
 - [User Manual](docs/manual.md) — CLI flags, connection loading, type validation rules, DLQ handling, and Backend setup
 - [Architecture](docs/architecture.md) — Byte-space Trie design, hybrid I/O dispatcher, bulk sinks, and ECDSA verification
 - [Benchmarks](docs/benchmarks.md) — Full BenchmarkDotNet statistics and CLI reproduction instructions
+- [Changelog](CHANGELOG.md) — Commit and milestone history
 
 ## License & Credits
 
