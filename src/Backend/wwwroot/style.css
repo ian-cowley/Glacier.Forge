@@ -5,42 +5,43 @@
    ========================================================================== */
 
 :root {
-    /* --- 1. Canvas & Surface Hierarchy --- */
-    --canvas-deep:            #090B0E; /* Base viewport background */
-    --canvas-subtle:          #0D1117; /* Secondary alternating sections, terminals */
-    --canvas-surface:         #161B22; /* Card and container panels */
-    --canvas-elevated:        #161B22; /* Elevated surfaces */
-    --canvas-surface-hover:   #1C2128; /* Elevated card hover state */
-    --canvas-terminal:        #0D1117; /* Code block / terminal interior */
-    --canvas-glass:           rgba(22, 27, 34, 0.85); /* Glassmorphism panels */
-    --glass-bg:               rgba(22, 27, 34, 0.85); /* Glassmorphism background */
+    /* --- 1. Canvas & Surface Hierarchy (Matte Obsidian) --- */
+    --canvas-deep:            #0f1014; /* Base viewport background */
+    --canvas-subtle:          #131419; /* Secondary alternating sections, terminals */
+    --canvas-surface:         #181a20; /* Card and container panels */
+    --canvas-elevated:        #181a20; /* Elevated surfaces */
+    --canvas-surface-hover:   #1e2028; /* Elevated card hover state */
+    --canvas-terminal:        #0b0c0f; /* Code block / terminal interior */
+    --canvas-glass:           rgba(19, 20, 25, 0.88); /* Glassmorphism panels */
+    --glass-bg:               rgba(19, 20, 25, 0.88); /* Glassmorphism background */
 
     /* Backward compatibility aliases */
-    --bg-primary:             #090B0E;
-    --bg-secondary:           #0D1117;
-    --bg-tertiary:            #161B22;
+    --bg-primary:             #0f1014;
+    --bg-secondary:           #131419;
+    --bg-tertiary:            #181a20;
 
-    /* --- 2. Typography Tokens (All L >= 0.3816, Ratio >= 7.11:1 on #161B22 and #090B0E) --- */
-    --text-primary:           #F0F6FC; /* 18.10:1 AAA on #090B0E, 15.89:1 on #161B22 */
-    --text-secondary:         #C9D1D9; /* 12.77:1 AAA on #090B0E, 11.21:1 on #161B22 */
-    --text-muted:             #9EA7B3; /* 8.10:1 AAA on #090B0E, 7.11:1 on #161B22 (eliminates #8B949E 5.62:1 failure) */
-    --text-muted-aaa:         #9EA7B3; /* WCAG AAA certified metadata & caption color */
+    /* --- 2. Typography Tokens (WCAG AA/AAA Contrast Matrix) --- */
+    --text-primary:           #e5e7eb;
+    --text-secondary:         #9ca3af;
+    --text-muted:             #8b93a3;
+    --text-muted-aaa:         #8b93a3;
 
-    /* --- 3. Brand Accent & Interaction Tokens --- */
-    --accent-color:           #66FCF1; /* Primary Glacial Cyan (15.72:1 AAA) */
-    --accent-cyan:            #66FCF1; /* Glacial Cyan */
-    --accent-hover:           #5EEAD4; /* High-contrast hover cyan (13.32:1 AAA, eliminates #45A29E failure) */
-    --accent-cyan-hover:      #5EEAD4; /* High-contrast hover cyan */
-    --accent-cyan-subtle:     rgba(102, 252, 241, 0.12);
-    --accent-cyan-glow:       rgba(102, 252, 241, 0.25);
-    --accent-neon-blue:       #388BFD; /* Secondary brand blue for graphical elements & focus */
-    --accent-cobalt-bright:   #70B8FF; /* High-contrast cobalt text (9.37:1 AAA) */
+    /* --- 3. Brand Accent & Interaction Tokens (Glacial Cyan) --- */
+    --accent-color:           #06b6d4; /* Primary Glacial Cyan */
+    --accent-cyan:            #22d3ee; /* High-contrast Glacial Cyan text & diagrams */
+    --accent-hover:           #0891b2; /* Hover cyan */
+    --accent-cyan-hover:      #22d3ee; /* Button hover cyan */
+    --accent-on-primary:      #06131a; /* Dark ink on solid cyan surfaces (~8.4:1 AA) */
+    --accent-cyan-subtle:     rgba(6, 182, 212, 0.14);
+    --accent-cyan-glow:       rgba(6, 182, 212, 0.25);
+    --accent-neon-blue:       #06b6d4;
+    --accent-cobalt-bright:   #22d3ee;
 
-    /* --- 4. 5-Pillar Functional Domain Tokens (All Verified >= 7.5:1 on #161B22) --- */
+    /* --- 4. 5-Pillar Functional Domain Tokens --- */
     /* Analytics & Query (Polaris, Forge, Sql, Chrono, Storage) */
-    --pillar-analytics:       #66FCF1; /* Glacial Cyan: 15.72:1 AAA */
-    --pillar-analytics-bg:    rgba(102, 252, 241, 0.12);
-    --pillar-analytics-border:rgba(102, 252, 241, 0.35);
+    --pillar-analytics:       #22d3ee;
+    --pillar-analytics-bg:    rgba(6, 182, 212, 0.12);
+    --pillar-analytics-border:rgba(6, 182, 212, 0.35);
 
     /* Search, Vectors & Graphs (Vector, Graph, Grep, DocTree, Rag) */
     --pillar-search:          #CEB3FF; /* Lilac: 7.79:1 AAA on #161B22, 10.12:1 on #090B0E */
@@ -64,13 +65,13 @@
     --pillar-tools-border:    rgba(133, 196, 255, 0.35);
 
     /* --- 5. Razor-Sharp Borders & Dividers --- */
-    --border-subtle:          #30363D; /* Card border against dark canvas */
-    --border-prominent:       #66FCF1; /* Prominent accent border */
-    --border-razor:           #30363D; /* Razor card edges */
-    --border-grid:            #21262D; /* Internal table/grid hairline dividers */
-    --border-cyan-active:     #66FCF1; /* Active highlight border */
-    --border-focus:           #388BFD; /* Focus accessibility ring */
-    --border-color:           #30363D;
+    --border-subtle:          #232630;
+    --border-prominent:       #06b6d4;
+    --border-razor:           #232630;
+    --border-grid:            #1e2028;
+    --border-cyan-active:     #22d3ee;
+    --border-focus:           #06b6d4;
+    --border-color:           #232630;
 
     /* --- 6. Elevation, Glow & Glassmorphism --- */
     --shadow-card:            0 4px 16px rgba(0, 0, 0, 0.6);
@@ -97,6 +98,7 @@ body {
     background-color: var(--canvas-deep);
     color: var(--text-secondary);
     font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
     line-height: 1.6;
     max-width: 100vw;
     overflow-x: hidden;
@@ -250,8 +252,8 @@ img, svg, canvas, video {
 
 /* Glacial Cyan Background Utility (15.72:1 AAA with dark text) */
 .bg-cyan {
-    background-color: var(--accent-cyan) !important;
-    color: var(--canvas-deep) !important;
+    background-color: #06b6d4 !important;
+    color: var(--accent-on-primary, #06131a) !important;
     font-weight: 700;
 }
 
@@ -259,10 +261,10 @@ img, svg, canvas, video {
 .bg-cyan .text-dark,
 .badge.bg-cyan,
 .badge.bg-cyan.text-dark {
-    background-color: var(--accent-cyan) !important;
-    color: var(--canvas-deep) !important;
+    background-color: #06b6d4 !important;
+    color: var(--accent-on-primary, #06131a) !important;
     font-weight: 700 !important;
-    border: 1px solid var(--accent-cyan) !important;
+    border: 1px solid #22d3ee !important;
 }
 
 /* High-Contrast Text Color Utilities */
@@ -426,19 +428,19 @@ img, svg, canvas, video {
 
 /* Custom Buttons */
 .btn-cyan {
-    background-color: var(--accent-cyan) !important;
-    color: var(--canvas-deep) !important;
+    background-color: #06b6d4 !important;
+    color: var(--accent-on-primary, #06131a) !important;
     font-weight: 700 !important;
     padding: 0.75rem 1.75rem;
     border-radius: 4px;
-    border: 1px solid var(--accent-cyan) !important;
+    border: 1px solid #22d3ee !important;
     transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-cyan:hover {
-    background-color: var(--accent-cyan-hover) !important;
-    color: var(--canvas-deep) !important;
-    border-color: var(--accent-cyan-hover) !important;
+    background-color: #22d3ee !important;
+    color: var(--accent-on-primary, #06131a) !important;
+    border-color: #22d3ee !important;
     box-shadow: var(--shadow-cyan-glow) !important;
     transform: translateY(-1px);
 }

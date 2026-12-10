@@ -1,11 +1,14 @@
+![Glacier.Forge Banner](assets/banner.jpg)
+
 # Glacier.Forge
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4.svg)](https://dotnet.microsoft.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0891b2.svg)](https://opensource.org/licenses/MIT)
+[![.NET 10+](https://img.shields.io/badge/.NET-10%2B-512bd4.svg)](https://dotnet.microsoft.com/)
 [![Native AOT](https://img.shields.io/badge/Native%20AOT-Compatible-brightgreen.svg)](https://learn.microsoft.com/dotnet/core/deploying/native-aot/)
 [![Tests](https://img.shields.io/badge/tests-57%2F57%20passing-brightgreen.svg)]()
+[![Website](https://img.shields.io/badge/Website-glaciersoftware.dev-06b6d4.svg)](https://glaciersoftware.dev/)
 
-`Glacier.Forge` is a Native AOT CLI engine for validating and bulk-loading JSONL streams into Microsoft SQL Server and PostgreSQL in .NET 10. It validates keys, types, nullability, and length bounds directly in raw UTF-8 byte spans before batching records to native bulk copy drivers.
+`Glacier.Forge` is a Native AOT CLI engine for validating and bulk-loading JSONL streams into Microsoft SQL Server and PostgreSQL in .NET 10+. It validates keys, types, nullability, and length bounds directly in raw UTF-8 byte spans before batching records to native bulk copy drivers.
 
 Because LLM pipelines and event producers emit irregular JSON with out-of-order keys, unknown fields, and occasional malformed lines, `Glacier.Forge` inspects target table schemas at startup, routes bad lines to a dead-letter output without halting ingestion, and commits valid batches without GC heap churn on the validation path.
 

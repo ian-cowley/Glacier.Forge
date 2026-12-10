@@ -9,6 +9,7 @@
     <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
     <EnableRequestDelegateGenerator>true</EnableRequestDelegateGenerator>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Company>Glacier Software</Company>
     <UserSecretsId>da169d5f-5afc-481e-8b23-0508badab68c</UserSecretsId>
     <RootNamespace>Glacier.Forge.Backend</RootNamespace>
   </PropertyGroup>
