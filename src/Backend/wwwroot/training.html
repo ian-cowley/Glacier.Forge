@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="4-track, 16-module engineering curriculum and 10 interactive notebook labs (.glnb and .ipynb) for the Glacier .NET 10+ ecosystem.">
+    <title>Training &amp; Quickstart | Glacier Software</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=3.0">
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div id="hub-toast" class="copy-toast" role="status" aria-live="polite"></div>
+
+    <header>
+        <nav class="site-nav" aria-label="Primary Navigation">
+            <div class="container nav-inner">
+                <a class="brand-mark" href="/">
+                    <svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M32 6 L8 56 L22 56 L32 27 Z" fill="#22d3ee" />
+                        <path d="M32 6 L56 56 L42 56 L32 27 Z" fill="#06b6d4" />
+                        <path d="M32 35 L25 56 L39 56 Z" fill="#0891b2" />
+                    </svg>
+                    <span>GLACIER <span class="brand-sub">SOFTWARE</span></span>
+                </a>
+
+                <button class="nav-toggle" type="button" aria-controls="primary-nav-menu" aria-expanded="false" aria-label="Toggle navigation menu">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <line x1="3" y1="6" x2="21" y2="6" />
+                        <line x1="3" y1="12" x2="21" y2="12" />
+                        <line x1="3" y1="18" x2="21" y2="18" />
+                    </svg>
+                </button>
+
+                <div class="nav-menu" id="primary-nav-menu">
+                    <ul class="nav-links">
+                        <li><a class="nav-link" href="/">Home</a></li>
+                        <li><a class="nav-link" href="/ecosystem">Ecosystem</a></li>
+                        <li><a class="nav-link" href="/architecture">Architecture</a></li>
+                        <li><a class="nav-link active" href="/training" aria-current="page">Training</a></li>
+                        <li><a class="nav-link" href="/about">About</a></li>
+                    </ul>
+                    <div class="nav-actions">
+                        <a class="btn btn-outline btn-sm" href="https://github.com/ian-cowley/Glacier.Ecosystem" target="_blank" rel="noopener noreferrer">GitHub Hub</a>
+                        <a class="nav-icon-btn" href="/about#support" aria-label="Support Glacier Software" title="Support Glacier Software">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main id="main-content">
+        <section class="page-hero">
+            <div class="container">
+                <div class="eyebrow">Onboarding &amp; Curriculum</div>
+                <h1>First 15 Minutes &amp; Hands-On Training</h1>
+                <p class="lead">
+                    Four role-based tracks, sixteen structured engineering modules, and ten runnable notebooks
+                    in <code>.glnb</code> and <code>.ipynb</code> formats built for <code>Glacier.Notebook</code>.
+                </p>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container split">
+                <div>
+                    <h2>Quickstart in Three Steps</h2>
+                    <p>
+                        Install the .NET 10 SDK, clone the ecosystem hub for runnable samples and training tracks,
+                        and launch the notebook IDE or any repository's demo console project.
+                    </p>
+                    <div class="code-panel" style="margin-top: 1.25rem;">
+                        <div class="code-panel-head">
+                            <span style="font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-muted);">powershell / bash</span>
+                            <button type="button" class="btn-copy-code" data-copy-target="quickstart-cli">Copy</button>
+                        </div>
+<pre><code id="quickstart-cli">dotnet --version   # Requires .NET 10.0+
+git clone https://github.com/ian-cowley/Glacier.Ecosystem.git
+git clone https://github.com/ian-cowley/Glacier.Notebook.git
+dotnet run -c Release \
+  --project Glacier.Notebook/src/Glacier.Notebook.App</code></pre>
+                    </div>
+                </div>
+
+                <div class="media-frame">
+                    <img src="assets/getting_started_flow.jpg" alt="Glacier Ecosystem 15-Minute Getting Started Flow">
+                </div>
+            </div>
+        </section>
+
+        <section class="section section-alt">
+            <div class="container">
+                <div class="split split-reverse" style="margin-bottom: 2.5rem;">
+                    <div class="media-frame">
+                        <img src="assets/training_roadmap.jpg" alt="Glacier 4-Track Engineering Training Roadmap">
+                    </div>
+                    <div>
+                        <div class="eyebrow">4 Tracks &middot; 16 Modules</div>
+                        <h2>Structured Engineering Curriculum</h2>
+                        <p class="lead">
+                            Each module pairs architecture diagrams, before-and-after code walkthroughs, debugging notes,
+                            and worked exercises with self-checks.
+                        </p>
+                        <div class="hero-actions">
+                            <a class="btn btn-primary" href="https://github.com/ian-cowley/Glacier.Ecosystem/tree/main/training" target="_blank" rel="noopener noreferrer">Open Training on GitHub</a>
+                            <a class="btn btn-outline" href="https://github.com/ian-cowley/Glacier.Ecosystem/tree/main/training/labs" target="_blank" rel="noopener noreferrer">Browse 10 Labs</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <article class="card">
+                        <div class="pillar-meta">
+                            <span class="pillar-title-row"><span class="pillar-dot" style="background: var(--pillar-data);"></span> Track 1</span>
+                            <span class="tier-badge">Python to Glacier C#</span>
+                        </div>
+                        <h3>Python Data Scientist to Glacier C#</h3>
+                        <p>Replace Pandas, SciPy, Scikit-Learn, OpenCV, BeautifulSoup, and Jupyter in a single weekend.</p>
+                        <ul class="module-list">
+                            <li><strong>Module 1:</strong> DataFrames &amp; Embedded SQL (<code>Polaris</code>, <code>Sql</code>, <code>Formats</code>)</li>
+                            <li><strong>Module 2:</strong> Signal Processing, FFT &amp; Stats (<code>Sci</code>, 0 B probes)</li>
+                            <li><strong>Module 3:</strong> Web Scraping &amp; Classical Vision (<code>Scrape</code>, <code>Vision</code>)</li>
+                            <li><strong>Module 4:</strong> Time-Series, ML &amp; Notebooks (<code>Chrono</code>, <code>ML</code>, <code>Plot</code>, <code>Notebook</code>)</li>
+                        </ul>
+                        <div class="card-link-wrap">
+                            <span class="muted">Labs 01 &ndash; 04, 09</span>
+                            <a href="https://github.com/ian-cowley/Glacier.Ecosystem/blob/main/training/track_01_python_to_glacier.md" target="_blank" rel="noopener noreferrer">Start Track 1 &rarr;</a>
+                        </div>
+                    </article>
+
+                    <article class="card">
+                        <div class="pillar-meta">
+                            <span class="pillar-title-row"><span class="pillar-dot" style="background: var(--pillar-agents);"></span> Track 2</span>
+                            <span class="tier-badge">Enterprise AI &amp; GraphRAG</span>
+                        </div>
+                        <h3>Enterprise AI, GraphRAG &amp; Agents</h3>
+                        <p>Build local grounded GraphRAG and autonomous MCP tool agents inside one .NET 10 process.</p>
+                        <ul class="module-list">
+                            <li><strong>Module 1:</strong> Structural Chunking &amp; HNSW Search (<code>DocTree</code>, <code>Vector</code>)</li>
+                            <li><strong>Module 2:</strong> CSR Knowledge Graphs &amp; Packing (<code>Graph</code>, <code>Bundle</code>)</li>
+                            <li><strong>Module 3:</strong> Episodic Memory &amp; System-1 Routing (<code>MemEx</code>, <code>Clavier</code>)</li>
+                            <li><strong>Module 4:</strong> PagedAttention Serving &amp; MCP Agents (<code>Serve</code>, <code>Rag</code>, <code>Agent</code>)</li>
+                        </ul>
+                        <div class="card-link-wrap">
+                            <span class="muted">Lab 05</span>
+                            <a href="https://github.com/ian-cowley/Glacier.Ecosystem/blob/main/training/track_02_enterprise_ai_rag.md" target="_blank" rel="noopener noreferrer">Start Track 2 &rarr;</a>
+                        </div>
+                    </article>
+
+                    <article class="card">
+                        <div class="pillar-meta">
+                            <span class="pillar-title-row"><span class="pillar-dot" style="background: var(--pillar-gpu);"></span> Track 3</span>
+                            <span class="tier-badge">Systems, SIMD &amp; GPU</span>
+                        </div>
+                        <h3>Zero-Allocation Systems, SIMD &amp; Bare-Metal GPU</h3>
+                        <p>Write 0 B SIMD kernels, PagedAttention serving loops, and multi-GPU pipelines.</p>
+                        <ul class="module-list">
+                            <li><strong>Module 1:</strong> <code>Span&lt;T&gt;</code> Arenas &amp; 0 B Hot Paths (<code>Sci</code>, <code>Scrape</code>)</li>
+                            <li><strong>Module 2:</strong> <code>Vector512</code> / <code>Vector256</code> &amp; Scalar Tail Parity</li>
+                            <li><strong>Module 3:</strong> Autograd, Quantization &amp; LoRA (<code>Tensor</code>, <code>Quant</code>, <code>Tune</code>)</li>
+                            <li><strong>Module 4:</strong> PagedAttention, GPU &amp; Clusters (<code>Inference</code>, <code>Gpu</code>, <code>Cluster</code>)</li>
+                        </ul>
+                        <div class="card-link-wrap">
+                            <span class="muted">Labs 06 &amp; 08</span>
+                            <a href="https://github.com/ian-cowley/Glacier.Ecosystem/blob/main/training/track_03_zero_alloc_gpu.md" target="_blank" rel="noopener noreferrer">Start Track 3 &rarr;</a>
+                        </div>
+                    </article>
+
+                    <article class="card">
+                        <div class="pillar-meta">
+                            <span class="pillar-title-row"><span class="pillar-dot" style="background: var(--pillar-security);"></span> Track 4</span>
+                            <span class="tier-badge">UI, QA &amp; Post-Quantum</span>
+                        </div>
+                        <h3>Desktop UIs, Accessibility &amp; 6-Pillar QA</h3>
+                        <p>Ship Obsidian UIs with headless unit suites, Playwright viewport checks, and PQC audits.</p>
+                        <ul class="module-list">
+                            <li><strong>Module 1:</strong> Brand Tokens, Contrast &amp; Help-First UX</li>
+                            <li><strong>Module 2:</strong> <code>bunit</code> &amp; <code>[AvaloniaFact]</code> Headless Testing</li>
+                            <li><strong>Module 3:</strong> Chrome, Mojibake &amp; Accessibility Scanners</li>
+                            <li><strong>Module 4:</strong> Live E2E, Span Crypto &amp; PQC Audits (<code>Codec</code>, <code>Shield</code>)</li>
+                        </ul>
+                        <div class="card-link-wrap">
+                            <span class="muted">Labs 07 &amp; 10</span>
+                            <a href="https://github.com/ian-cowley/Glacier.Ecosystem/blob/main/training/track_04_glacier_uis_testing.md" target="_blank" rel="noopener noreferrer">Start Track 4 &rarr;</a>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <a class="brand-mark" href="/">
+                        <svg width="22" height="22" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path d="M32 6 L8 56 L22 56 L32 27 Z" fill="#22d3ee" />
+                            <path d="M32 6 L56 56 L42 56 L32 27 Z" fill="#06b6d4" />
+                            <path d="M32 35 L25 56 L39 56 Z" fill="#0891b2" />
+                        </svg>
+                        <span>GLACIER <span class="brand-sub">SOFTWARE</span></span>
+                    </a>
+                    <p style="margin-top: 0.85rem; max-width: 44ch;">
+                        Open-source .NET 10+ systems engineering suite built by Ian Cowley. Released under the MIT License.
+                    </p>
+                </div>
+
+                <div>
+                    <h3>Portal</h3>
+                    <ul class="footer-links">
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/ecosystem">46-Repo Ecosystem</a></li>
+                        <li><a href="/architecture">Architecture &amp; Python Migration</a></li>
+                        <li><a href="/training">Training Curriculum</a></li>
+                        <li><a href="/about">About &amp; Support</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3>GitHub &amp; Support</h3>
+                    <ul class="footer-links">
+                        <li><a href="https://github.com/ian-cowley/Glacier.Ecosystem" target="_blank" rel="noopener noreferrer">Glacier.Ecosystem Hub</a></li>
+                        <li><a href="https://github.com/ian-cowley" target="_blank" rel="noopener noreferrer">github.com/ian-cowley</a></li>
+                        <li><a href="https://github.com/sponsors/ian-cowley" target="_blank" rel="noopener noreferrer">GitHub Sponsors</a></li>
+                        <li><a href="https://buymeacoffee.com/glaciersoftware" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a></li>
+                        <li><a href="https://ko-fi.com/glaciersoftware" target="_blank" rel="noopener noreferrer">Ko-fi</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 Glacier Software. MIT Open Source License.</span>
+                <span>46 active public repositories &middot; .NET 10+</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js?v=3.0"></script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="About Glacier Software, founder Ian Cowley, MIT open-source licensing, security policy, and sponsorship channels.">
+    <title>About &amp; Support | Glacier Software</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=3.0">
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div id="hub-toast" class="copy-toast" role="status" aria-live="polite"></div>
+
+    <header>
+        <nav class="site-nav" aria-label="Primary Navigation">
+            <div class="container nav-inner">
+                <a class="brand-mark" href="/">
+                    <svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M32 6 L8 56 L22 56 L32 27 Z" fill="#22d3ee" />
+                        <path d="M32 6 L56 56 L42 56 L32 27 Z" fill="#06b6d4" />
+                        <path d="M32 35 L25 56 L39 56 Z" fill="#0891b2" />
+                    </svg>
+                    <span>GLACIER <span class="brand-sub">SOFTWARE</span></span>
+                </a>
+
+                <button class="nav-toggle" type="button" aria-controls="primary-nav-menu" aria-expanded="false" aria-label="Toggle navigation menu">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <line x1="3" y1="6" x2="21" y2="6" />
+                        <line x1="3" y1="12" x2="21" y2="12" />
+                        <line x1="3" y1="18" x2="21" y2="18" />
+                    </svg>
+                </button>
+
+                <div class="nav-menu" id="primary-nav-menu">
+                    <ul class="nav-links">
+                        <li><a class="nav-link" href="/">Home</a></li>
+                        <li><a class="nav-link" href="/ecosystem">Ecosystem</a></li>
+                        <li><a class="nav-link" href="/architecture">Architecture</a></li>
+                        <li><a class="nav-link" href="/training">Training</a></li>
+                        <li><a class="nav-link active" href="/about" aria-current="page">About</a></li>
+                    </ul>
+                    <div class="nav-actions">
+                        <a class="btn btn-outline btn-sm" href="https://github.com/ian-cowley/Glacier.Ecosystem" target="_blank" rel="noopener noreferrer">GitHub Hub</a>
+                        <a class="nav-icon-btn" href="/about#support" aria-label="Support Glacier Software" title="Support Glacier Software">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main id="main-content">
+        <section class="page-hero">
+            <div class="container">
+                <div class="eyebrow">Glacier Software</div>
+                <h1>Built by Systems Engineers for .NET Teams</h1>
+                <p class="lead">
+                    Glacier Software is an independent engineering effort led by Ian Cowley, bringing deterministic memory
+                    control, bare-metal GPU compute, and local AI directly into pure C# .NET 10+ applications.
+                </p>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container grid-2">
+                <article class="card">
+                    <h3>Why Pure C# .NET 10+</h3>
+                    <p>
+                        Modern AI and data pipelines often bind a Python scripting layer to separate C++, Rust, and CUDA
+                        shared libraries. Every boundary adds serialization overhead, platform packaging issues, and runtime crashes.
+                    </p>
+                    <p>
+                        Glacier keeps the full stack inside managed C# with explicit <code>Span&lt;T&gt;</code> buffers, hardware SIMD
+                        intrinsics, and direct GPU driver interop. Teams debug one language, ship one Native AOT binary, and own
+                        every layer down to disk pages and PTX/SPIR-V assembly.
+                    </p>
+                </article>
+
+                <article class="card">
+                    <h3>Ian Cowley &middot; Creator &amp; Maintainer</h3>
+                    <p>
+                        Software engineer with 40 years of experience across systems programming, data platforms, developer
+                        tooling, and applied machine learning.
+                    </p>
+                    <p>
+                        Every active public Glacier repository carries an MIT License, build-verified runnable samples,
+                        automated test suites, and documented security reporting policies.
+                    </p>
+                    <div class="card-link-wrap">
+                        <a href="https://github.com/ian-cowley" target="_blank" rel="noopener noreferrer">GitHub Profile &rarr;</a>
+                        <a href="https://github.com/ian-cowley/Glacier.Ecosystem/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy &rarr;</a>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <section id="support" class="section section-alt">
+            <div class="container">
+                <div class="section-head">
+                    <h2>Support Open-Source Development</h2>
+                    <p class="lead">
+                        All 46 public Glacier repositories are free under the MIT License. Sponsorships fund workstation
+                        GPU testing, CI runners, and maintenance across the ecosystem.
+                    </p>
+                </div>
+
+                <div class="grid-3">
+                    <article class="card">
+                        <h3>GitHub Sponsors</h3>
+                        <p>Recurring or one-time open-source sponsorship directly through GitHub with zero platform fees.</p>
+                        <div class="card-link-wrap">
+                            <span class="tier-badge">Monthly / One-Time</span>
+                            <a href="https://github.com/sponsors/ian-cowley" target="_blank" rel="noopener noreferrer">Sponsor on GitHub &rarr;</a>
+                        </div>
+                    </article>
+
+                    <article class="card">
+                        <h3>Buy Me a Coffee</h3>
+                        <p>Quick one-off support for engineers and teams using Glacier packages in production.</p>
+                        <div class="card-link-wrap">
+                            <span class="tier-badge">One-Off Support</span>
+                            <a href="https://buymeacoffee.com/glaciersoftware" target="_blank" rel="noopener noreferrer">Support on BMAC &rarr;</a>
+                        </div>
+                    </article>
+
+                    <article class="card">
+                        <h3>Ko-fi</h3>
+                        <p>UK and international developer support channel for tips and recurring backing.</p>
+                        <div class="card-link-wrap">
+                            <span class="tier-badge">UK &amp; Global</span>
+                            <a href="https://ko-fi.com/glaciersoftware" target="_blank" rel="noopener noreferrer">Support on Ko-fi &rarr;</a>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <a class="brand-mark" href="/">
+                        <svg width="22" height="22" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path d="M32 6 L8 56 L22 56 L32 27 Z" fill="#22d3ee" />
+                            <path d="M32 6 L56 56 L42 56 L32 27 Z" fill="#06b6d4" />
+                            <path d="M32 35 L25 56 L39 56 Z" fill="#0891b2" />
+                        </svg>
+                        <span>GLACIER <span class="brand-sub">SOFTWARE</span></span>
+                    </a>
+                    <p style="margin-top: 0.85rem; max-width: 44ch;">
+                        Open-source .NET 10+ systems engineering suite built by Ian Cowley. Released under the MIT License.
+                    </p>
+                </div>
+
+                <div>
+                    <h3>Portal</h3>
+                    <ul class="footer-links">
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/ecosystem">46-Repo Ecosystem</a></li>
+                        <li><a href="/architecture">Architecture &amp; Python Migration</a></li>
+                        <li><a href="/training">Training Curriculum</a></li>
+                        <li><a href="/about">About &amp; Support</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3>GitHub &amp; Support</h3>
+                    <ul class="footer-links">
+                        <li><a href="https://github.com/ian-cowley/Glacier.Ecosystem" target="_blank" rel="noopener noreferrer">Glacier.Ecosystem Hub</a></li>
+                        <li><a href="https://github.com/ian-cowley" target="_blank" rel="noopener noreferrer">github.com/ian-cowley</a></li>
+                        <li><a href="https://github.com/sponsors/ian-cowley" target="_blank" rel="noopener noreferrer">GitHub Sponsors</a></li>
+                        <li><a href="https://buymeacoffee.com/glaciersoftware" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a></li>
+                        <li><a href="https://ko-fi.com/glaciersoftware" target="_blank" rel="noopener noreferrer">Ko-fi</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 Glacier Software. MIT Open Source License.</span>
+                <span>46 active public repositories &middot; .NET 10+</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js?v=3.0"></script>
+</body>
+</html>

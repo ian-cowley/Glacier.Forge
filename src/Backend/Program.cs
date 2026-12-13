@@ -250,10 +250,15 @@ public static class Program
             var filePath = Path.Combine(app.Environment.ContentRootPath, "wwwroot", "index.html");
             if (File.Exists(filePath))
             {
-                return Results.File(filePath, "text/html");
+                return Results.File(filePath, "text/html; charset=utf-8");
             }
             return Results.Text("Glacier API Online");
         });
+
+        MapStaticHtmlRoute(app, "/ecosystem", "ecosystem.html");
+        MapStaticHtmlRoute(app, "/architecture", "architecture.html");
+        MapStaticHtmlRoute(app, "/training", "training.html");
+        MapStaticHtmlRoute(app, "/about", "about.html");
 
         app.MapMethods("/health", new[] { "GET", "HEAD" }, () => Results.Text("Glacier API Online"));
 
@@ -272,6 +277,17 @@ public static class Program
                 idempotencyStore));
 
         return app;
+    }
+
+    private static void MapStaticHtmlRoute(WebApplication app, string routePattern, string fileName)
+    {
+        app.MapMethods(routePattern, new[] { "GET", "HEAD" }, () =>
+        {
+            var filePath = Path.Combine(app.Environment.ContentRootPath, "wwwroot", fileName);
+            return File.Exists(filePath)
+                ? Results.File(filePath, "text/html; charset=utf-8")
+                : Results.NotFound();
+        });
     }
 
     internal static bool IsValidWebhookSecret(string? secret)

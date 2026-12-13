@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Five-tier dependency architecture, Python-to-Glacier Rosetta Stone, and multi-package reference blueprints for .NET 10+ systems.">
+    <title>Architecture &amp; Migration | Glacier Software</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=3.0">
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <div id="hub-toast" class="copy-toast" role="status" aria-live="polite"></div>
+
+    <header>
+        <nav class="site-nav" aria-label="Primary Navigation">
+            <div class="container nav-inner">
+                <a class="brand-mark" href="/">
+                    <svg width="24" height="24" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <path d="M32 6 L8 56 L22 56 L32 27 Z" fill="#22d3ee" />
+                        <path d="M32 6 L56 56 L42 56 L32 27 Z" fill="#06b6d4" />
+                        <path d="M32 35 L25 56 L39 56 Z" fill="#0891b2" />
+                    </svg>
+                    <span>GLACIER <span class="brand-sub">SOFTWARE</span></span>
+                </a>
+
+                <button class="nav-toggle" type="button" aria-controls="primary-nav-menu" aria-expanded="false" aria-label="Toggle navigation menu">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <line x1="3" y1="6" x2="21" y2="6" />
+                        <line x1="3" y1="12" x2="21" y2="12" />
+                        <line x1="3" y1="18" x2="21" y2="18" />
+                    </svg>
+                </button>
+
+                <div class="nav-menu" id="primary-nav-menu">
+                    <ul class="nav-links">
+                        <li><a class="nav-link" href="/">Home</a></li>
+                        <li><a class="nav-link" href="/ecosystem">Ecosystem</a></li>
+                        <li><a class="nav-link active" href="/architecture" aria-current="page">Architecture</a></li>
+                        <li><a class="nav-link" href="/training">Training</a></li>
+                        <li><a class="nav-link" href="/about">About</a></li>
+                    </ul>
+                    <div class="nav-actions">
+                        <a class="btn btn-outline btn-sm" href="https://github.com/ian-cowley/Glacier.Ecosystem" target="_blank" rel="noopener noreferrer">GitHub Hub</a>
+                        <a class="nav-icon-btn" href="/about#support" aria-label="Support Glacier Software" title="Support Glacier Software">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main id="main-content">
+        <section class="page-hero">
+            <div class="container">
+                <div class="eyebrow">System Design &amp; Migration</div>
+                <h1>Zero-Copy Fabric &amp; Dependency Tiers</h1>
+                <p class="lead">
+                    Glacier keeps dependencies strictly acyclic across five tiers so a DataFrame column, SIMD vector index,
+                    or GPU buffer passes across engines without marshalling or copying.
+                </p>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container split">
+                <div>
+                    <h2>Five Acyclic Dependency Tiers</h2>
+                    <p>
+                        Lower tiers expose primitive memory layouts and hardware kernels. Higher tiers compose those
+                        primitives into SQL engines, GraphRAG facades, serving runtimes, and desktop IDEs.
+                    </p>
+                    <div class="table-wrap" style="margin-top: 1.5rem;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Tier</th>
+                                    <th>Role</th>
+                                    <th>Representative Repositories</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Tier 0</strong></td>
+                                    <td>Leaf data, Arrow/Parquet, WAL &amp; ONNX primitives</td>
+                                    <td><a href="https://github.com/ian-cowley/Glacier.Polaris" target="_blank" rel="noopener noreferrer">Polaris</a>, <a href="https://github.com/ian-cowley/Glacier.Formats" target="_blank" rel="noopener noreferrer">Formats</a>, <a href="https://github.com/ian-cowley/Glacier.Storage" target="_blank" rel="noopener noreferrer">Storage</a>, <a href="https://github.com/ian-cowley/Glacier.Chrono" target="_blank" rel="noopener noreferrer">Chrono</a></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Tier 1</strong></td>
+                                    <td>Query engines, HNSW/CSR indices, GPU HAL &amp; codecs</td>
+                                    <td><a href="https://github.com/ian-cowley/Glacier.Sql" target="_blank" rel="noopener noreferrer">Sql</a>, <a href="https://github.com/ian-cowley/Glacier.Vector" target="_blank" rel="noopener noreferrer">Vector</a>, <a href="https://github.com/ian-cowley/Glacier.Graph" target="_blank" rel="noopener noreferrer">Graph</a>, <a href="https://github.com/ian-cowley/Glacier.Gpu" target="_blank" rel="noopener noreferrer">Gpu</a>, <a href="https://github.com/ian-cowley/Glacier.Codec" target="_blank" rel="noopener noreferrer">Codec</a></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Tier 2</strong></td>
+                                    <td>Scientific math, ML, CV, tensors, GraphRAG &amp; LoRA</td>
+                                    <td><a href="https://github.com/ian-cowley/Glacier.Sci" target="_blank" rel="noopener noreferrer">Sci</a>, <a href="https://github.com/ian-cowley/Glacier.ML" target="_blank" rel="noopener noreferrer">ML</a>, <a href="https://github.com/ian-cowley/Glacier.Vision" target="_blank" rel="noopener noreferrer">Vision</a>, <a href="https://github.com/ian-cowley/Glacier.Rag" target="_blank" rel="noopener noreferrer">Rag</a>, <a href="https://github.com/ian-cowley/Glacier.Tune" target="_blank" rel="noopener noreferrer">Tune</a></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Tier 3</strong></td>
+                                    <td>LLM/MoE inference, continuous serving &amp; clusters</td>
+                                    <td><a href="https://github.com/ian-cowley/Glacier.Inference" target="_blank" rel="noopener noreferrer">Inference</a>, <a href="https://github.com/ian-cowley/Glacier.Serve" target="_blank" rel="noopener noreferrer">Serve</a>, <a href="https://github.com/ian-cowley/Glacier.Cluster" target="_blank" rel="noopener noreferrer">Cluster</a>, <a href="https://github.com/ian-cowley/Glacier.Strix" target="_blank" rel="noopener noreferrer">Strix</a></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Tier 4</strong></td>
+                                    <td>CLIs, desktop IDEs, plotting, PDF tools &amp; auditors</td>
+                                    <td><a href="https://github.com/ian-cowley/Glacier.Cli" target="_blank" rel="noopener noreferrer">Cli</a>, <a href="https://github.com/ian-cowley/Glacier.Notebook" target="_blank" rel="noopener noreferrer">Notebook</a>, <a href="https://github.com/ian-cowley/Glacier.Pdf" target="_blank" rel="noopener noreferrer">Pdf</a>, <a href="https://github.com/ian-cowley/Glacier.Shield" target="_blank" rel="noopener noreferrer">Shield</a></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="media-frame">
+                    <img src="assets/zero_copy_fabric.jpg" alt="Glacier Zero-Copy Memory and Execution Fabric">
+                </div>
+            </div>
+        </section>
+
+        <section id="rosetta" class="section section-alt">
+            <div class="container">
+                <div class="split split-reverse" style="margin-bottom: 2.5rem;">
+                    <div class="media-frame">
+                        <img src="assets/python_to_glacier.jpg" alt="Python to Glacier Pure C# Migration Map">
+                    </div>
+                    <div>
+                        <div class="eyebrow">Rosetta Stone</div>
+                        <h2>Migrating from Python to Pure C#</h2>
+                        <p class="lead">
+                            Replace fragmented Python packages and native glue layers with strongly typed .NET 10
+                            counterparts that compile ahead of time.
+                        </p>
+                        <div class="hero-actions">
+                            <a class="btn btn-primary" href="https://github.com/ian-cowley/Glacier.Ecosystem/blob/main/PYTHON_TO_GLACIER.md" target="_blank" rel="noopener noreferrer">Full Migration Guide</a>
+                            <a class="btn btn-outline" href="https://github.com/ian-cowley/Glacier.Ecosystem/blob/main/DECISION_GUIDE.md" target="_blank" rel="noopener noreferrer">Package Decision Guide</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Python Ecosystem</th>
+                                <th>Glacier Counterpart</th>
+                                <th>Key Capabilities</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>polars</code>, <code>pandas</code>, <code>pyarrow</code></td>
+                                <td><a href="https://github.com/ian-cowley/Glacier.Polaris" target="_blank" rel="noopener noreferrer">Glacier.Polaris</a> + <a href="https://github.com/ian-cowley/Glacier.Formats" target="_blank" rel="noopener noreferrer">Glacier.Formats</a></td>
+                                <td>Lazy DataFrames, SIMD expressions, zero-dependency Arrow IPC and Parquet v1</td>
+                            </tr>
+                            <tr>
+                                <td><code>duckdb</code>, <code>sqlite3</code></td>
+                                <td><a href="https://github.com/ian-cowley/Glacier.Sql" target="_blank" rel="noopener noreferrer">Glacier.Sql</a> + <a href="https://github.com/ian-cowley/Glacier.Storage" target="_blank" rel="noopener noreferrer">Glacier.Storage</a></td>
+                                <td>Embedded T-SQL queries, ACID WAL storage kernel, Clock-Pro buffer pool</td>
+                            </tr>
+                            <tr>
+                                <td><code>numpy</code>, <code>scipy</code>, <code>scikit-learn</code></td>
+                                <td><a href="https://github.com/ian-cowley/Glacier.Sci" target="_blank" rel="noopener noreferrer">Glacier.Sci</a> + <a href="https://github.com/ian-cowley/Glacier.ML" target="_blank" rel="noopener noreferrer">Glacier.ML</a></td>
+                                <td>0 B steady-state FFT, filters, ODEs, GBDT, Random Forest, K-Means, PCA</td>
+                            </tr>
+                            <tr>
+                                <td><code>torch</code>, <code>peft</code>, <code>llama-cpp</code></td>
+                                <td><a href="https://github.com/ian-cowley/Glacier.Tensor" target="_blank" rel="noopener noreferrer">Glacier.Tensor</a>, <a href="https://github.com/ian-cowley/Glacier.Tune" target="_blank" rel="noopener noreferrer">Tune</a> &amp; <a href="https://github.com/ian-cowley/Glacier.Inference" target="_blank" rel="noopener noreferrer">Inference</a></td>
+                                <td>Autograd, in-VRAM LoRA/DPO, GGUF mmap, speculative decoding, PagedAttention</td>
+                            </tr>
+                            <tr>
+                                <td><code>opencv-python</code>, <code>pypdf</code>, <code>bs4</code></td>
+                                <td><a href="https://github.com/ian-cowley/Glacier.Vision" target="_blank" rel="noopener noreferrer">Vision</a>, <a href="https://github.com/ian-cowley/Glacier.Pdf" target="_blank" rel="noopener noreferrer">Pdf</a> &amp; <a href="https://github.com/ian-cowley/Glacier.Scrape" target="_blank" rel="noopener noreferrer">Scrape</a></td>
+                                <td>SIMD Canny/ORB/homography, visual PDF glyph recovery, SoA HTML5 DOM</td>
+                            </tr>
+                            <tr>
+                                <td><code>matplotlib</code>, <code>jupyterlab</code></td>
+                                <td><a href="https://github.com/ian-cowley/Glacier.Plot" target="_blank" rel="noopener noreferrer">Glacier.Plot</a> + <a href="https://github.com/ian-cowley/Glacier.Notebook" target="_blank" rel="noopener noreferrer">Glacier.Notebook</a></td>
+                                <td>60+ FPS LTTB 10M-point charts and Roslyn C# + SQL notebooks (<code>.glnb</code>/<code>.ipynb</code>)</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container">
+                <div class="section-head">
+                    <h2>Reference System Blueprints</h2>
+                    <p class="lead">Six end-to-end architectures in the ecosystem hub combining 4 to 8 packages inside one process.</p>
+                </div>
+
+                <div class="grid-3">
+                    <article class="card">
+                        <h3>01. Enterprise GraphRAG &amp; Agent Memory</h3>
+                        <p>Ground LLM answers using Markdown ASTs, HNSW vectors, CSR graphs, episodic memory decay, and MCP tools.</p>
+                        <div class="card-link-wrap">
+                            <span class="tier-badge">Rag &middot; Vector &middot; Graph</span>
+                            <a href="https://github.com/ian-cowley/Glacier.Ecosystem/blob/main/use-cases/01_enterprise_graphrag.md" target="_blank" rel="noopener noreferrer">Blueprint &rarr;</a>
+                        </div>
+                    </article>
+
+                    <article class="card">
+                        <h3>02. End-to-End Data Science Pipeline</h3>
+                        <p>Scrape structured pages into columnar DataFrames, join via T-SQL, run FFTs, and chart interactively.</p>
+                        <div class="card-link-wrap">
+                            <span class="tier-badge">Polaris &middot; Sql &middot; Sci</span>
+                            <a href="https://github.com/ian-cowley/Glacier.Ecosystem/blob/main/use-cases/02_data_science_pipeline.md" target="_blank" rel="noopener noreferrer">Blueprint &rarr;</a>
+                        </div>
+                    </article>
+
+                    <article class="card">
+                        <h3>03. Classical CV &amp; ML Inspection</h3>
+                        <p>Run edge detection, morphological filtering, feature matching, and INT8 ONNX classification without allocations.</p>
+                        <div class="card-link-wrap">
+                            <span class="tier-badge">Vision &middot; ML &middot; Onnx</span>
+                            <a href="https://github.com/ian-cowley/Glacier.Ecosystem/blob/main/use-cases/03_computer_vision_ml.md" target="_blank" rel="noopener noreferrer">Blueprint &rarr;</a>
+                        </div>
+                    </article>
+
+                    <article class="card">
+                        <h3>04. Distributed Consumer-GPU LLM Cluster</h3>
+                        <p>Partition 14B&ndash;35B models across workstation GPUs with Arrow IPC shuffles and fine-tune via LoRA.</p>
+                        <div class="card-link-wrap">
+                            <span class="tier-badge">Inference &middot; Cluster &middot; Tune</span>
+                            <a href="https://github.com/ian-cowley/Glacier.Ecosystem/blob/main/use-cases/04_distributed_llm_cluster.md" target="_blank" rel="noopener noreferrer">Blueprint &rarr;</a>
+                        </div>
+                    </article>
+
+                    <article class="card">
+                        <h3>05. Real-Time Telemetry &amp; Reporting</h3>
+                        <p>Ingest Gorilla-compressed tick streams, render live 60 FPS plots, and generate vector PDF reports.</p>
+                        <div class="card-link-wrap">
+                            <span class="tier-badge">Chrono &middot; Plot &middot; Graphics</span>
+                            <a href="https://github.com/ian-cowley/Glacier.Ecosystem/blob/main/use-cases/05_realtime_telemetry_cockpit.md" target="_blank" rel="noopener noreferrer">Blueprint &rarr;</a>
+                        </div>
+                    </article>
+
+                    <article class="card">
+                        <h3>06. Secure Edge, ETL &amp; Remote Ops</h3>
+                        <p>Combine read-only post-quantum TLS scans, bulk Postgres/SQL loading, and P2P LAN remote desktop.</p>
+                        <div class="card-link-wrap">
+                            <span class="tier-badge">Shield &middot; Forge &middot; Remote</span>
+                            <a href="https://github.com/ian-cowley/Glacier.Ecosystem/blob/main/use-cases/06_secure_edge_and_remote.md" target="_blank" rel="noopener noreferrer">Blueprint &rarr;</a>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div>
+                    <a class="brand-mark" href="/">
+                        <svg width="22" height="22" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                            <path d="M32 6 L8 56 L22 56 L32 27 Z" fill="#22d3ee" />
+                            <path d="M32 6 L56 56 L42 56 L32 27 Z" fill="#06b6d4" />
+                            <path d="M32 35 L25 56 L39 56 Z" fill="#0891b2" />
+                        </svg>
+                        <span>GLACIER <span class="brand-sub">SOFTWARE</span></span>
+                    </a>
+                    <p style="margin-top: 0.85rem; max-width: 44ch;">
+                        Open-source .NET 10+ systems engineering suite built by Ian Cowley. Released under the MIT License.
+                    </p>
+                </div>
+
+                <div>
+                    <h3>Portal</h3>
+                    <ul class="footer-links">
+                        <li><a href="/">Home</a></li>
+                        <li><a href="/ecosystem">46-Repo Ecosystem</a></li>
+                        <li><a href="/architecture">Architecture &amp; Python Migration</a></li>
+                        <li><a href="/training">Training Curriculum</a></li>
+                        <li><a href="/about">About &amp; Support</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h3>GitHub &amp; Support</h3>
+                    <ul class="footer-links">
+                        <li><a href="https://github.com/ian-cowley/Glacier.Ecosystem" target="_blank" rel="noopener noreferrer">Glacier.Ecosystem Hub</a></li>
+                        <li><a href="https://github.com/ian-cowley" target="_blank" rel="noopener noreferrer">github.com/ian-cowley</a></li>
+                        <li><a href="https://github.com/sponsors/ian-cowley" target="_blank" rel="noopener noreferrer">GitHub Sponsors</a></li>
+                        <li><a href="https://buymeacoffee.com/glaciersoftware" target="_blank" rel="noopener noreferrer">Buy Me a Coffee</a></li>
+                        <li><a href="https://ko-fi.com/glaciersoftware" target="_blank" rel="noopener noreferrer">Ko-fi</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <span>&copy; 2026 Glacier Software. MIT Open Source License.</span>
+                <span>46 active public repositories &middot; .NET 10+</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js?v=3.0"></script>
+</body>
+</html>
