@@ -2,19 +2,21 @@
 
 # Glacier.Forge
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-0891b2.svg)](https://opensource.org/licenses/MIT)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0891b2.svg)](LICENSE)
 [![.NET 10+](https://img.shields.io/badge/.NET-10%2B-512bd4.svg)](https://dotnet.microsoft.com/)
-[![Native AOT](https://img.shields.io/badge/Native%20AOT-Compatible-brightgreen.svg)](https://learn.microsoft.com/dotnet/core/deploying/native-aot/)
-[![Tests](https://img.shields.io/badge/tests-57%2F57%20passing-brightgreen.svg)]()
+[![Native AOT](https://img.shields.io/badge/Native%20AOT-Ready-brightgreen.svg)](https://learn.microsoft.com/dotnet/core/deploying/native-aot/)
 [![Website](https://img.shields.io/badge/Website-glaciersoftware.dev-06b6d4.svg)](https://glaciersoftware.dev/)
+[![Glacier Ecosystem](https://img.shields.io/badge/Glacier-Ecosystem-0891b2.svg)](https://github.com/ian-cowley/Glacier.Ecosystem)
 
-`Glacier.Forge` is a Native AOT CLI engine for validating and bulk-loading JSONL streams into Microsoft SQL Server and PostgreSQL in .NET 10+. It validates keys, types, nullability, and length bounds directly in raw UTF-8 byte spans before batching records to native bulk copy drivers.
+`Glacier.Forge` is a Native AOT CLI tool for validating and bulk-loading JSONL streams into Microsoft SQL Server and PostgreSQL in .NET 10+. Because LLM pipelines and event producers emit irregular JSON with out-of-order keys, unknown fields, and occasional malformed lines, `Glacier.Forge` inspects target table schemas at startup, routes bad lines to a dead-letter file without halting ingestion, and commits valid batches with zero GC heap churn on the validation path.
 
-Because LLM pipelines and event producers emit irregular JSON with out-of-order keys, unknown fields, and occasional malformed lines, `Glacier.Forge` inspects target table schemas at startup, routes bad lines to a dead-letter output without halting ingestion, and commits valid batches without GC heap churn on the validation path.
+Under the hood, `SchemaValidator` builds a 256-ary ASCII byte Trie over raw UTF-8 spans (`0 B` allocated per record), `HybridIoDispatcher` pairs `PipeReader` stdin streaming with `RandomAccess` or 1 GB line-aligned memory-mapped windows, and native sinks batch up to `10,000` rows through `SqlBulkCopy` or PostgreSQL `COPY BINARY`.
 
-## Install
+![Glacier.Forge Overview](assets/overview.jpg)
 
-Build from source or publish a Native AOT binary:
+## Quick Start
+
+Clone and publish the Native AOT CLI binary:
 
 ```bash
 git clone https://github.com/ian-cowley/Glacier.Forge.git
@@ -22,11 +24,7 @@ cd Glacier.Forge
 dotnet publish src/Glacier.Forge/Glacier.Forge.csproj -c Release -o ./publish
 ```
 
-`Glacier.Forge` is MIT-licensed open-source software; no license key is required for normal operation.
-
-## Quick Start
-
-Ingest JSONL from standard input or a local file into PostgreSQL or SQL Server:
+Stream JSONL from stdin into PostgreSQL or bulk-load a file into SQL Server with column aliases and dead-letter capture:
 
 ```bash
 # Stream JSONL from stdin into PostgreSQL
@@ -36,26 +34,21 @@ python stream_records.py | Glacier.Forge --db postgres --table public.events --c
 Glacier.Forge --db sqlserver --table dbo.users --file users.jsonl --map "user_id:id,full_name:name" --dlq-file rejected.jsonl
 ```
 
-For local development configuration, copy `src/Glacier.Forge/appsettings.template.json` to a git-ignored `appsettings.json` or use `dotnet user-secrets` (`UserSecretsId`: `f34b054f-c873-4b64-9d11-bb0b3f033a4a`).
+For local configuration, copy `src/Glacier.Forge/appsettings.template.json` to a git-ignored `appsettings.json` or use `dotnet user-secrets` (`UserSecretsId`: `f34b054f-c873-4b64-9d11-bb0b3f033a4a`).
 
-## What You Can Do
+## Key Capabilities
 
-- **Dynamic Database Catalog Discovery**: Queries `sys.columns` / `sys.types` (SQL Server) and `information_schema.columns` (PostgreSQL) at startup so no static ORM models or schema files are needed.
-- **Zero-Allocation UTF-8 Schema Validation (`SchemaValidator`)**: Matches JSON property names case-insensitively with a 256-ary ASCII byte Trie, handles escaped strings without steady-state allocations, skips unknown objects/arrays, and validates integers, `Guid`s, booleans, dates, floats, decimals, `varchar`/`text` lengths, and raw `json`/`jsonb`.
-- **Hybrid File & Stream I/O (`HybridIoDispatcher`)**: Reads `stdin` via `System.IO.Pipelines.PipeReader`, reads files under `1 MB` with `ArrayPool<byte>` + `RandomAccess`, and memory-maps files `>= 1 MB` in line-aligned `1 GB` windows.
-- **Native Bulk Sinks**: Commits batches of up to `10,000` rows through `SqlBulkCopy` (`SqlServerSink` + `PooledBatchDataReader`) and PostgreSQL `COPY BINARY` (`PostgresSink` + `NpgsqlBinaryImporter`), holding PostgreSQL connections open only during flushes.
-- **Dead-Letter Isolation**: Emits PII-redacted `[DLQ] Rejected invalid record #N (M bytes).` diagnostics to `stderr` and optionally writes raw rejected lines to `--dlq-file`.
-- **Companion Licensing API (`src/Backend`)**: Includes a minimal ASP.NET Core webhook service with HMAC-SHA256 signature verification, bounded idempotency tracking, ECDSA P-256 license signing, and SMTP delivery.
-
-## Platform & Compatibility
-
-- **Runtime**: .NET 10.0 (`net10.0`) on Windows, Linux, and macOS (x64 and ARM64).
-- **Databases**: Microsoft SQL Server (via `Microsoft.Data.SqlClient`) and PostgreSQL (via `Npgsql`).
-- **Native AOT & Trimming**: Uses `PublishAot=true`, source-generated JSON contexts (`LicenseJsonContext`, `BackendJsonContext`), and partial trim mode for ADO.NET driver compatibility.
+| Area | What It Handles | Mechanics |
+| :--- | :--- | :--- |
+| **Dynamic Schema Discovery** | Queries `sys.columns`/`sys.types` (SQL Server) and `information_schema.columns` (PostgreSQL) | Zero static ORM models; builds a case-insensitive 256-ary ASCII byte Trie |
+| **Zero-Alloc UTF-8 Validation** | Out-of-order keys, escaped strings, unknown objects/arrays, `json`/`jsonb`, nullability, lengths | Direct `ReadOnlySpan<byte>` parsing (`Utf8Parser`) with `0 B` heap allocation |
+| **Hybrid File & Stream I/O** | `stdin` streams, small files (`< 1 MB`), and multi-gigabyte JSONL files | `PipeReader` (`stdin`), `ArrayPool<byte>` + `RandomAccess`, or `<= 1 GB` line-aligned MMF slices |
+| **Native Bulk Sinks** | Batches up to `10,000` valid rows per flush | `SqlBulkCopy` (`PooledBatchDataReader`) and `NpgsqlBinaryImporter` (`COPY BINARY`) |
+| **Dead-Letter Isolation** | Malformed lines and type mismatches | PII-redacted `stderr` counters plus optional raw output via `--dlq-file` |
 
 ## Benchmarks
 
-Measured in Release on Windows 11 with .NET 10.0.15 and an AMD Ryzen AI 9 HX 370 (`BenchmarkDotNet v0.15.8`, `ShortRun`, `1,000` JSONL records per call). See [Benchmark Report](docs/benchmarks.md) for machine specs and reproduction commands.
+Measured in `Release` on Windows 11 with `.NET 10.0.15` and an AMD Ryzen AI 9 HX 370 (`BenchmarkDotNet v0.15.8`, `ShortRun`, `1,000` JSONL records per call):
 
 | Benchmark Method | Mean | Error | Gen0 | Allocated | Throughput |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -63,15 +56,30 @@ Measured in Release on Windows 11 with .NET 10.0.15 and an AMD Ryzen AI 9 HX 370
 | `BenchmarkCustomZeroAllocParserWithMapping` | `225.0 us` | `26.01 us` | `-` | `0 B` | `4.44 M rec/s` |
 | `BenchmarkSystemTextJson` (deserialize objects) | `126.6 us` | `1.97 us` | `4.6387` | `40,000 B` | `7.90 M rec/s` |
 
-## Documentation
+See [Benchmark Report](docs/benchmarks.md) for machine specifications and reproduction commands.
 
-- [User Manual](docs/manual.md) — CLI flags, connection loading, type validation rules, DLQ handling, and Backend setup
-- [Architecture](docs/architecture.md) — Byte-space Trie design, hybrid I/O dispatcher, bulk sinks, and ECDSA verification
-- [Benchmarks](docs/benchmarks.md) — Full BenchmarkDotNet statistics and CLI reproduction instructions
-- [Changelog](CHANGELOG.md) — Commit and milestone history
+## Go Deeper
 
-## License & Credits
+- [Tutorial 01: Getting Started](docs/tutorials/01_getting_started.md) — build the CLI, configure a local connection string, and ingest your first JSONL file
+- [User Manual](docs/manual.md) — CLI flags, connection loading, SQL type validation rules, DLQ handling, and Backend setup
+- [Architecture](docs/architecture.md) — byte-space Trie design, hybrid I/O dispatcher, bulk sinks, and ECDSA key verification
+- [Benchmarks](docs/benchmarks.md) and [Changelog](CHANGELOG.md) — BenchmarkDotNet statistics and commit history
 
-Licensed under the [MIT License](https://opensource.org/licenses/MIT). Copyright (c) 2026 Ian Cowley.
+## Part of the Glacier Ecosystem
 
-Developed by Ian Cowley, Antigravity (Google DeepMind) and Claude.
+`Glacier.Forge` bridges external JSONL event streams into relational databases alongside Pillar 1 tools in the [Glacier Ecosystem](https://github.com/ian-cowley/Glacier.Ecosystem):
+
+- [Glacier.Sql](https://github.com/ian-cowley/Glacier.Sql) — embedded transactional T-SQL engine over columnar DataFrames
+- [Glacier.Polaris](https://github.com/ian-cowley/Glacier.Polaris) — in-process DataFrame engine for transforming CSV, Parquet, and NDJSON
+- [Glacier.Scrape](https://github.com/ian-cowley/Glacier.Scrape) — zero-alloc HTML5/CSS extractor emitting JSONL ready for bulk ingestion
+- [Glacier.Codec](https://github.com/ian-cowley/Glacier.Codec) — hardware-accelerated cryptographic hashing and compression primitives
+
+## Credits & Support
+
+Created by **Ian Cowley** — **[Glacier Software](https://glaciersoftware.dev/)** · [MIT License](LICENSE)  
+Developed with Antigravity (Google DeepMind) and Claude.
+
+- **Website & Docs:** [glaciersoftware.dev](https://glaciersoftware.dev/)
+- **All Repositories:** [github.com/ian-cowley](https://github.com/ian-cowley)
+- **GitHub Sponsors:** [github.com/sponsors/ian-cowley](https://github.com/sponsors/ian-cowley)
+- **Buy Me a Coffee:** [buymeacoffee.com/glaciersoftware](https://buymeacoffee.com/glaciersoftware)

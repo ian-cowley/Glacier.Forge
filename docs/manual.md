@@ -45,7 +45,7 @@ If `--conn` is omitted, `Glacier.Forge` resolves `ConnectionStrings:SqlServer` o
 1. `appsettings.json` in `AppContext.BaseDirectory` (`ConnectionStrings.SqlServer` / `ConnectionStrings.Postgres`).
 2. `dotnet user-secrets` for `UserSecretsId = f34b054f-c873-4b64-9d11-bb0b3f033a4a` if `appsettings.json` is absent, empty, or still starts with `YOUR_`.
 
-Never commit real credentials. Copy `src/Glacier.Forge/appsettings.template.json` locally (ensure `appsettings*.json` is git-ignored) or set user secrets:
+Never commit real credentials. Copy `src/Glacier.Forge/appsettings.template.json` locally (make sure `appsettings*.json` is git-ignored) or set user secrets:
 
 ```bash
 dotnet user-secrets set "ConnectionStrings:Postgres" "Host=localhost;Database=analytics;Username=app;Password=..." --project src/Glacier.Forge/Glacier.Forge.csproj
