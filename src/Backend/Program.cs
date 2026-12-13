@@ -219,6 +219,11 @@ public static class Program
 
     public static void Main(string[] args)
     {
+        BuildWebApplication(args).Run();
+    }
+
+    internal static WebApplication BuildWebApplication(string[] args)
+    {
         var builder = WebApplication.CreateSlimBuilder(args);
 
         var portStr = Environment.GetEnvironmentVariable("PORT") ?? "8080";
@@ -266,7 +271,7 @@ public static class Program
                 ct,
                 idempotencyStore));
 
-        app.Run();
+        return app;
     }
 
     internal static bool IsValidWebhookSecret(string? secret)

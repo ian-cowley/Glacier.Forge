@@ -23,7 +23,7 @@
 
 
     <!-- Header / Navbar -->
-    <nav class="navbar navbar-expand-lg sticky-top">
+    <nav class="navbar navbar-expand-lg sticky-top" aria-label="Primary Navigation">
         <div class="container">
             <a class="navbar-brand d-flex align-items-center" href="#">
                 <svg width="22" height="22" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" class="me-2" aria-hidden="true">
@@ -34,7 +34,7 @@
                 <span class="brand-text">GLACIER</span>
                 <span class="brand-subtext ms-1">SOFTWARE</span>
             </a>
-            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
@@ -66,6 +66,7 @@
     </nav>
 
     <!-- Hero Section -->
+    <main id="main-content">
     <section id="hero" class="hero-section">
         <div class="container">
             <div class="row align-items-center min-vh-75 py-5">
@@ -5700,17 +5701,17 @@ doc.SaveTo(stream);</code></pre>
                         <!-- Sub-Navigation for the 3 Cornerstones -->
                         <ul class="nav nav-pills hub-sub-tabs" id="cornerstone-subtabs" role="tablist">
                             <li class="nav-item" role="presentation">
-                                <button class="nav-link active" id="subtab-forge-btn" data-bs-toggle="pill" data-bs-target="#cornerstone-forge" type="button" role="tab">
+                                <button class="nav-link active" id="subtab-forge-btn" data-bs-toggle="pill" data-bs-target="#cornerstone-forge" type="button" role="tab" aria-controls="cornerstone-forge" aria-selected="true">
                                     <i class="fa-solid fa-bolt me-1 text-cyan"></i> Glacier.Forge (Ingestion)
                                 </button>
                             </li>
                             <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="subtab-inference-btn" data-bs-toggle="pill" data-bs-target="#cornerstone-inference" type="button" role="tab">
+                                <button class="nav-link" id="subtab-inference-btn" data-bs-toggle="pill" data-bs-target="#cornerstone-inference" type="button" role="tab" aria-controls="cornerstone-inference" aria-selected="false">
                                     <i class="fa-solid fa-brain me-1 text-warning"></i> Glacier.Inference (LLM Engine)
                                 </button>
                             </li>
                             <li class="nav-item" role="presentation">
-                                <button class="nav-link" id="subtab-gpu-btn" data-bs-toggle="pill" data-bs-target="#cornerstone-gpu" type="button" role="tab">
+                                <button class="nav-link" id="subtab-gpu-btn" data-bs-toggle="pill" data-bs-target="#cornerstone-gpu" type="button" role="tab" aria-controls="cornerstone-gpu" aria-selected="false">
                                     <i class="fa-solid fa-microchip me-1 text-success"></i> Glacier.Gpu (Bare-Metal Engine)
                                 </button>
                             </li>
@@ -5719,7 +5720,7 @@ doc.SaveTo(stream);</code></pre>
                         <div class="tab-content" id="cornerstone-subtabs-content">
                             
                             <!-- CORNERSTONE 1: GLACIER.FORGE -->
-                            <div class="tab-pane fade show active" id="cornerstone-forge" role="tabpanel">
+                            <div class="tab-pane fade show active" id="cornerstone-forge" role="tabpanel" aria-labelledby="subtab-forge-btn">
                                 <!-- Laymen Metaphor -->
                                 <div class="metaphor-card">
                                     <div class="metaphor-badge"><i class="fa-solid fa-train me-1"></i> Laymen Metaphor: The High-Speed Factory Sorter &amp; Express Train</div>
@@ -5833,7 +5834,7 @@ doc.SaveTo(stream);</code></pre>
                             </div>
 
                             <!-- CORNERSTONE 2: GLACIER.INFERENCE -->
-                            <div class="tab-pane fade" id="cornerstone-inference" role="tabpanel">
+                            <div class="tab-pane fade" id="cornerstone-inference" role="tabpanel" aria-labelledby="subtab-inference-btn">
                                 <!-- Laymen Metaphor -->
                                 <div class="metaphor-card">
                                     <div class="metaphor-badge"><i class="fa-solid fa-person-running me-1"></i> Laymen Metaphor: The Olympic Relay Team with Photographic Memory</div>
@@ -5953,7 +5954,7 @@ doc.SaveTo(stream);</code></pre>
                             </div>
 
                             <!-- CORNERSTONE 3: GLACIER.GPU -->
-                            <div class="tab-pane fade" id="cornerstone-gpu" role="tabpanel">
+                            <div class="tab-pane fade" id="cornerstone-gpu" role="tabpanel" aria-labelledby="subtab-gpu-btn">
                                 <!-- Laymen Metaphor -->
                                 <div class="metaphor-card">
                                     <div class="metaphor-badge"><i class="fa-solid fa-jet-fighter me-1"></i> Laymen Metaphor: The Air Traffic Controller and Persistent Jet Patrol</div>
@@ -6383,6 +6384,7 @@ doc.SaveTo(stream);</code></pre>
             <p class="text-muted small mt-3"><i class="fa-solid fa-shield-halved me-1"></i> Direct Stripe Connect UK &pound; GBP payouts &bull; 0% fee on Ko-fi</p>
         </div>
     </section>
+    </main>
 
     <!-- Footer -->
     <footer class="footer py-4 mt-5">
@@ -6405,7 +6407,7 @@ doc.SaveTo(stream);</code></pre>
     <!-- ========================================================================= -->
     <!-- DIAGRAM INSPECTOR MODAL (.modal-obsidian)                                   -->
     <!-- ========================================================================= -->
-    <div class="modal fade modal-obsidian" id="diagram-inspector-modal" tabindex="-1" aria-labelledby="diagram-inspector-title" aria-hidden="true">
+    <div class="modal fade modal-obsidian" id="diagram-inspector-modal" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="diagram-inspector-title" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-xl">
             <div class="modal-content">
                 <div class="modal-header">

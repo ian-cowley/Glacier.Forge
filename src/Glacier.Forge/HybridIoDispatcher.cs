@@ -20,6 +20,8 @@ public delegate void FileDataProcessor(ReadOnlySpan<byte> data);
 public static class HybridIoDispatcher
 {
     private const long OneMegaByte = 1024 * 1024;
+    private const int DefaultMaxSpanChunk = 1024 * 1024 * 1024;
+    internal static int MaxSpanChunkSizeForTesting { get; set; } = DefaultMaxSpanChunk;
 
     public static void ProcessFile(string path, long length, FileDataProcessor processor)
     {
@@ -159,15 +161,15 @@ public static class HybridIoDispatcher
                 long effectiveLength = Math.Min(actualLength, accessor.Capacity);
 
                 // ReadOnlySpan length is limited to int.MaxValue (2GB).
-                // If effectiveLength is within int.MaxValue, process in one contiguous span.
-                if (effectiveLength <= int.MaxValue)
+                // If effectiveLength is within int.MaxValue (and any test chunk cap), process in one contiguous span.
+                int maxSpanChunk = MaxSpanChunkSizeForTesting;
+                if (effectiveLength <= int.MaxValue && (maxSpanChunk >= DefaultMaxSpanChunk || effectiveLength <= maxSpanChunk))
                 {
                     var fileData = new ReadOnlySpan<byte>(start, (int)effectiveLength);
                     processor(fileData);
                 }
                 else
                 {
-                    const int maxSpanChunk = 1024 * 1024 * 1024; // 1 GB target block
                     long remaining = effectiveLength;
                     long offset = 0;
                     while (remaining > 0)
@@ -276,7 +278,7 @@ public static class HybridIoDispatcher
         out long nextOffset,
         out long nextRemaining)
     {
-        const int maxSpanChunk = 1024 * 1024 * 1024; // 1 GB target block
+        int maxSpanChunk = MaxSpanChunkSizeForTesting;
         byte* start = (byte*)baseAddress;
 
         int chunkLen;

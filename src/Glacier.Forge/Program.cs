@@ -10,6 +10,10 @@ namespace Glacier.Forge;
 
 public static class Program
 {
+    internal static Func<DatabaseType, string, string, Task<ColumnSchema[]>>? FetchSchemaOverride { get; set; }
+    internal static Func<DatabaseType, IRelationalSink>? CreateSinkOverride { get; set; }
+    internal static Func<System.IO.Stream>? OpenStdinOverride { get; set; }
+
     public static async Task<int> Main(string[] args)
     {
         // Parse Command Line Arguments
@@ -124,7 +128,9 @@ public static class Program
         {
             // 1. Fetch Database Schema Columns
             Console.WriteLine("Fetching database schema...");
-            ColumnSchema[] columns = await FetchSchemaAsync(dbType, connString, tableName);
+            ColumnSchema[] columns = FetchSchemaOverride != null
+                ? await FetchSchemaOverride(dbType, connString, tableName)
+                : await FetchSchemaAsync(dbType, connString, tableName);
             if (columns.Length == 0)
             {
                 Console.Error.WriteLine($"Error: No columns found for table '{tableName}'. Ensure table exists and connection string is correct.");
@@ -157,12 +163,14 @@ public static class Program
             validator.LoadSchema(columns, customMappings);
 
             // 3. Initialize Sink
-            await using IRelationalSink sink = dbType switch
-            {
-                DatabaseType.SqlServer => new SqlServerSink(),
-                DatabaseType.Postgres => new PostgresSink(),
-                _ => throw new InvalidOperationException()
-            };
+            await using IRelationalSink sink = CreateSinkOverride != null
+                ? CreateSinkOverride(dbType)
+                : dbType switch
+                {
+                    DatabaseType.SqlServer => new SqlServerSink(),
+                    DatabaseType.Postgres => new PostgresSink(),
+                    _ => throw new InvalidOperationException()
+                };
 
             await sink.InitializeAsync(connString, tableName, columns);
 
@@ -189,7 +197,7 @@ public static class Program
             }
             else
             {
-                var stdinStream = Console.OpenStandardInput();
+                var stdinStream = OpenStdinOverride?.Invoke() ?? Console.OpenStandardInput();
                 var reader = PipeReader.Create(stdinStream);
 
                 Console.WriteLine("Listening to stdin for JSONL streaming...");
@@ -240,33 +248,14 @@ public static class Program
             cmd.Parameters.AddWithValue("@TableName", tableName);
 
             using var reader = await cmd.ExecuteReaderAsync();
-            int index = 0;
-            while (await reader.ReadAsync())
-            {
-                columns.Add(new ColumnSchema
-                {
-                    Index = index++,
-                    ColumnName = reader.GetString(0),
-                    DataType = reader.GetString(1),
-                    IsNullable = reader.GetBoolean(2),
-                    MaxLength = reader.GetInt32(3)
-                });
-            }
+            return await ReadSqlServerColumnsAsync(reader);
         }
         else if (dbType == DatabaseType.Postgres)
         {
             using var conn = new NpgsqlConnection(connectionString);
             await conn.OpenAsync();
 
-            string schemaName = "public";
-            string rawTableName = tableName;
-
-            int dotIndex = tableName.IndexOf('.');
-            if (dotIndex >= 0)
-            {
-                schemaName = tableName[..dotIndex];
-                rawTableName = tableName[(dotIndex + 1)..];
-            }
+            (string schemaName, string rawTableName) = ParsePostgresTableName(tableName);
 
             string query = """
                 SELECT 
@@ -284,20 +273,56 @@ public static class Program
             cmd.Parameters.AddWithValue("@TableSchema", schemaName);
 
             using var reader = await cmd.ExecuteReaderAsync();
-            int index = 0;
-            while (await reader.ReadAsync())
-            {
-                columns.Add(new ColumnSchema
-                {
-                    Index = index++,
-                    ColumnName = reader.GetString(0),
-                    DataType = reader.GetString(1),
-                    IsNullable = reader.GetInt32(2) == 1,
-                    MaxLength = reader.GetInt32(3)
-                });
-            }
+            return await ReadPostgresColumnsAsync(reader);
         }
 
+        return [.. columns];
+    }
+
+    internal static (string SchemaName, string RawTableName) ParsePostgresTableName(string tableName)
+    {
+        int dotIndex = tableName.IndexOf('.');
+        if (dotIndex >= 0)
+        {
+            return (tableName[..dotIndex], tableName[(dotIndex + 1)..]);
+        }
+
+        return ("public", tableName);
+    }
+
+    internal static async Task<ColumnSchema[]> ReadSqlServerColumnsAsync(System.Data.Common.DbDataReader reader)
+    {
+        var columns = new List<ColumnSchema>();
+        int index = 0;
+        while (await reader.ReadAsync())
+        {
+            columns.Add(new ColumnSchema
+            {
+                Index = index++,
+                ColumnName = reader.GetString(0),
+                DataType = reader.GetString(1),
+                IsNullable = reader.GetBoolean(2),
+                MaxLength = reader.GetInt32(3)
+            });
+        }
+        return [.. columns];
+    }
+
+    internal static async Task<ColumnSchema[]> ReadPostgresColumnsAsync(System.Data.Common.DbDataReader reader)
+    {
+        var columns = new List<ColumnSchema>();
+        int index = 0;
+        while (await reader.ReadAsync())
+        {
+            columns.Add(new ColumnSchema
+            {
+                Index = index++,
+                ColumnName = reader.GetString(0),
+                DataType = reader.GetString(1),
+                IsNullable = reader.GetInt32(2) == 1,
+                MaxLength = reader.GetInt32(3)
+            });
+        }
         return [.. columns];
     }
 

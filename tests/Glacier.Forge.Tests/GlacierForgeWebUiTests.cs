@@ -145,6 +145,63 @@ public class GlacierForgeWebUiTests
         }
     }
 
+    private static string ResolveBackendLaunchArguments(string backendDir, out string workingDir)
+    {
+        workingDir = backendDir;
+        foreach (string config in new[] { "Release", "Debug" })
+        {
+            string dllPath = Path.Combine(backendDir, "bin", config, "net10.0", "Backend.dll");
+            if (File.Exists(dllPath))
+            {
+                return $"exec \"{dllPath}\" --contentRoot \"{backendDir}\"";
+            }
+        }
+
+        return $"run --project \"{Path.Combine(backendDir, "Backend.csproj")}\" --no-build -c Release";
+    }
+
+    private static async Task AssertNoOverflowOrClippedControlsAsync(IPage page, string stepName)
+    {
+        string[] issues = await page.EvaluateAsync<string[]>(@"() => {
+            const problems = [];
+            const docEl = document.documentElement;
+            if (docEl.scrollWidth > docEl.clientWidth) {
+                problems.push(`Horizontal overflow: scrollWidth=${docEl.scrollWidth} > clientWidth=${docEl.clientWidth}`);
+            }
+
+            const selectors = [
+                '.navbar .nav-link',
+                '.navbar .btn',
+                '.header-sponsor-icon',
+                '.filter-pill',
+                '#hub-tabs .nav-link',
+                '#cornerstone-subtabs .nav-link',
+                '.template-tab-btn',
+                '#template-copy-btn',
+                '#template-download-btn'
+            ];
+
+            for (const sel of selectors) {
+                for (const el of document.querySelectorAll(sel)) {
+                    const style = window.getComputedStyle(el);
+                    if (style.display === 'none' || style.visibility === 'hidden') continue;
+                    const rect = el.getBoundingClientRect();
+                    if (rect.width <= 0 || rect.height <= 0) continue;
+
+                    if (rect.left < -1 || rect.right > window.innerWidth + 1) {
+                        problems.push(`Clipped viewport [${sel}] '${el.textContent.trim()}': left=${rect.left.toFixed(1)}, right=${rect.right.toFixed(1)}, vw=${window.innerWidth}`);
+                    }
+                    if (el.scrollWidth > el.clientWidth + 2) {
+                        problems.push(`Text clipped [${sel}] '${el.textContent.trim()}': scrollWidth=${el.scrollWidth} > clientWidth=${el.clientWidth}`);
+                    }
+                }
+            }
+            return problems;
+        }");
+
+        Assert.True(issues.Length == 0, $"[{stepName}] Layout/overflow issues:\n" + string.Join("\n", issues));
+    }
+
     [Fact]
     [Trait("Category", "E2E")]
     public async Task WebDashboard_Playwright_WalksSearchFiltersTabsSubtabsTemplatesAndModal()
@@ -159,39 +216,46 @@ public class GlacierForgeWebUiTests
         string baseUrl = $"http://127.0.0.1:{port}";
 
         string backendDir = Path.Combine(repoRoot, "src", "Backend");
+        string launchArgs = ResolveBackendLaunchArguments(backendDir, out string workingDir);
+
         var psi = new ProcessStartInfo
         {
             FileName = "dotnet",
-            Arguments = $"run --project \"{Path.Combine(backendDir, "Backend.csproj")}\" --no-build -c Release",
-            WorkingDirectory = backendDir,
+            Arguments = launchArgs,
+            WorkingDirectory = workingDir,
             UseShellExecute = false,
             CreateNoWindow = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
         psi.Environment["PORT"] = port.ToString();
+        psi.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
 
         using var proc = Process.Start(psi);
         Assert.NotNull(proc);
-        proc.OutputDataReceived += (_, _) => { };
-        proc.ErrorDataReceived += (_, _) => { };
+        var stdOut = new List<string>();
+        var stdErr = new List<string>();
+        proc.OutputDataReceived += (_, e) => { if (e.Data != null) lock (stdOut) stdOut.Add(e.Data); };
+        proc.ErrorDataReceived += (_, e) => { if (e.Data != null) lock (stdErr) stdErr.Add(e.Data); };
         proc.BeginOutputReadLine();
         proc.BeginErrorReadLine();
 
         try
         {
             bool ready = false;
-            using var probe = new HttpClient();
-            for (int i = 0; i < 40; i++)
+            using var handler = new HttpClientHandler { UseProxy = false };
+            using var probe = new HttpClient(handler);
+            for (int i = 0; i < 60; i++)
             {
                 if (proc.HasExited)
                 {
-                    throw new InvalidOperationException($"Backend process exited prematurely with code {proc.ExitCode}.");
+                    throw new InvalidOperationException(
+                        $"Backend process exited prematurely with code {proc.ExitCode}.\nOut: {string.Join("\n", stdOut)}\nErr: {string.Join("\n", stdErr)}");
                 }
 
                 try
                 {
-                    var resp = await probe.GetAsync(baseUrl);
+                    var resp = await probe.GetAsync($"{baseUrl}/health");
                     if (resp.IsSuccessStatusCode)
                     {
                         ready = true;
@@ -201,56 +265,131 @@ public class GlacierForgeWebUiTests
                 catch { }
                 await Task.Delay(250);
             }
-            Assert.True(ready, "Backend process did not become ready within 10s.");
+            Assert.True(ready, "Backend process did not become ready within 15s.");
 
+            var consoleErrors = new List<string>();
             var pageErrors = new List<string>();
             using var playwright = await Playwright.CreateAsync();
             await using var browser = await playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions
             {
                 Headless = true,
-                Channel = OperatingSystem.IsWindows() ? "msedge" : null
+                Channel = OperatingSystem.IsWindows() ? "msedge" : null,
+                Args = new[] { "--proxy-bypass-list=<-loopback>" }
             });
-            var page = await browser.NewPageAsync();
+
+            await using var context = await browser.NewContextAsync(new BrowserNewContextOptions
+            {
+                AcceptDownloads = true,
+                ViewportSize = new ViewportSize { Width = 1280, Height = 800 }
+            });
+            await context.GrantPermissionsAsync(new[] { "clipboard-read", "clipboard-write" });
+
+            var page = await context.NewPageAsync();
+            page.Console += (_, msg) =>
+            {
+                if (string.Equals(msg.Type, "error", StringComparison.OrdinalIgnoreCase))
+                {
+                    consoleErrors.Add(msg.Text);
+                }
+            };
             page.PageError += (_, err) => pageErrors.Add(err);
 
-            await page.GotoAsync(baseUrl, new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
-            await page.WaitForSelectorAsync("#repo-search-input");
-
-            // 1. Search input + clear
-            await page.FillAsync("#repo-search-input", "Glacier.Tune");
-            await page.FillAsync("#repo-search-input", "");
-
-            // 2. All 6 category filter pills
-            var filters = page.Locator("button.filter-pill[data-filter]");
-            int filterCount = await filters.CountAsync();
-            Assert.Equal(6, filterCount);
-            for (int i = 0; i < filterCount; i++)
+            foreach (var viewport in new[] { (Width: 1280, Height: 800), (Width: 1480, Height: 940) })
             {
-                await filters.Nth(i).ClickAsync();
+                await page.SetViewportSizeAsync(viewport.Width, viewport.Height);
+                await page.GotoAsync(baseUrl, new PageGotoOptions { WaitUntil = WaitUntilState.DOMContentLoaded });
+                await page.WaitForSelectorAsync("#repo-search-input");
+                await AssertNoOverflowOrClippedControlsAsync(page, $"Initial {viewport.Width}x{viewport.Height}");
+
+                // 1. Search input + zero-results empty state + reset
+                await page.FillAsync("#repo-search-input", "Glacier.Tune");
+                await page.PressAsync("#repo-search-input", "Enter");
+                Assert.Equal("1", (await page.TextContentAsync("#repo-match-count"))?.Trim());
+
+                await page.FillAsync("#repo-search-input", "no_matching_glacier_repo_xyz");
+                await page.PressAsync("#repo-search-input", "Enter");
+                Assert.Equal("0", (await page.TextContentAsync("#repo-match-count"))?.Trim());
+                Assert.True(await page.Locator(".repo-empty-state").IsVisibleAsync());
+                await page.ClickAsync(".btn-clear-filters");
+                Assert.Equal("36", (await page.TextContentAsync("#repo-match-count"))?.Trim());
+
+                // 2. All 6 category filter pills
+                var filters = page.Locator("button.filter-pill[data-filter]");
+                int filterCount = await filters.CountAsync();
+                Assert.Equal(6, filterCount);
+                for (int i = 0; i < filterCount; i++)
+                {
+                    await filters.Nth(i).ClickAsync();
+                    await AssertNoOverflowOrClippedControlsAsync(page, $"Filter[{i}] {viewport.Width}x{viewport.Height}");
+                }
+                await page.ClickAsync("button.filter-pill[data-filter='all']");
+                Assert.Equal("36", (await page.TextContentAsync("#repo-match-count"))?.Trim());
+
+                // 3. All 5 main tabs
+                foreach (var (tabId, paneId) in new[]
+                         {
+                             ("#tab-btn-standard", "#tab-standard"),
+                             ("#tab-btn-matrix", "#tab-matrix"),
+                             ("#tab-btn-cornerstones", "#tab-cornerstones"),
+                             ("#tab-btn-science", "#tab-science"),
+                             ("#tab-btn-starter", "#tab-starter")
+                         })
+                {
+                    await page.ClickAsync(tabId);
+                    Assert.Contains("active", await page.GetAttributeAsync(paneId, "class") ?? "");
+                    await AssertNoOverflowOrClippedControlsAsync(page, $"Tab {tabId} {viewport.Width}x{viewport.Height}");
+                }
+
+                // 4. Cornerstone subtabs + interactive architecture step nodes
+                await page.ClickAsync("#tab-btn-cornerstones");
+                foreach (var (subId, subPaneId, stepSelector) in new[]
+                         {
+                             ("#subtab-forge-btn", "#cornerstone-forge", "#cornerstone-forge .diag-step-node"),
+                             ("#subtab-inference-btn", "#cornerstone-inference", "#cornerstone-inference .diag-step-node"),
+                             ("#subtab-gpu-btn", "#cornerstone-gpu", "#cornerstone-gpu .diag-step-node")
+                         })
+                {
+                    await page.ClickAsync(subId);
+                    Assert.Contains("active", await page.GetAttributeAsync(subPaneId, "class") ?? "");
+                    var steps = page.Locator(stepSelector);
+                    if (await steps.CountAsync() > 1)
+                    {
+                        await steps.Nth(1).ClickAsync();
+                        Assert.Contains("active", await steps.Nth(1).GetAttributeAsync("class") ?? "");
+                    }
+                    await AssertNoOverflowOrClippedControlsAsync(page, $"Subtab {subId} {viewport.Width}x{viewport.Height}");
+                }
+
+                // 5. Starter templates: 4 tabs, copy, and download
+                await page.ClickAsync("#tab-btn-starter");
+                var tplTabs = page.Locator("button.template-tab-btn");
+                int tplCount = await tplTabs.CountAsync();
+                Assert.Equal(4, tplCount);
+                for (int i = 0; i < tplCount; i++)
+                {
+                    await tplTabs.Nth(i).ClickAsync();
+                    string tplText = await page.TextContentAsync("#template-code-display") ?? "";
+                    Assert.False(string.IsNullOrWhiteSpace(tplText));
+                    await AssertNoOverflowOrClippedControlsAsync(page, $"Template[{i}] {viewport.Width}x{viewport.Height}");
+                }
+
+                await page.ClickAsync("#template-copy-btn");
+                var download = await page.RunAndWaitForDownloadAsync(() => page.ClickAsync("#template-download-btn"));
+                Assert.EndsWith("_TEMPLATE.md", download.SuggestedFilename, StringComparison.Ordinal);
+
+                // 6. Code snippet copy button
+                await page.Locator("button.btn-copy-code").First.ClickAsync();
+
+                // 7. Diagram inspector modal open & close
+                await page.Locator(".card-diagram[data-project='Glacier.Forge']").ClickAsync();
+                await page.WaitForSelectorAsync("#diagram-inspector-modal.show");
+                Assert.Equal("Glacier.Forge", (await page.TextContentAsync("#modal-project-name"))?.Trim());
+                Assert.True(await page.Locator("#modal-diagram-stage svg").CountAsync() == 1);
+                await page.ClickAsync("#diagram-inspector-modal button.btn-close-obsidian");
+                await page.WaitForFunctionAsync("() => !document.getElementById('diagram-inspector-modal').classList.contains('show')");
             }
 
-            // 3. All 5 main tabs + 3 cornerstone subtabs + 4 template tabs
-            foreach (var tabId in new[] { "#tab-btn-standard", "#tab-btn-matrix", "#tab-btn-cornerstones", "#tab-btn-science", "#tab-btn-starter" })
-            {
-                await page.ClickAsync(tabId);
-            }
-
-            await page.ClickAsync("#tab-btn-cornerstones");
-            foreach (var subId in new[] { "#subtab-forge-btn", "#subtab-inference-btn", "#subtab-gpu-btn" })
-            {
-                await page.ClickAsync(subId);
-            }
-
-            await page.ClickAsync("#tab-btn-starter");
-            var tplTabs = page.Locator("button.template-tab-btn");
-            int tplCount = await tplTabs.CountAsync();
-            Assert.Equal(4, tplCount);
-            for (int i = 0; i < tplCount; i++)
-            {
-                await tplTabs.Nth(i).ClickAsync();
-            }
-            await page.ClickAsync("#template-copy-btn");
-
+            Assert.Empty(consoleErrors);
             Assert.Empty(pageErrors);
         }
         finally
