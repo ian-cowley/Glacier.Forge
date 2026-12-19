@@ -362,6 +362,7 @@ public static class Program
         System.IO.Stream? dlqStream = null)
     {
         const int maxBatchSize = 10000;
+        const long maxLineBytes = 16L * 1024 * 1024;
         int processedCount = 0;
         int successCount = 0;
         int failCount = 0;
@@ -373,6 +374,10 @@ public static class Program
 
             while (TryReadLine(ref buffer, out ReadOnlySequence<byte> line))
             {
+                if (line.Length > maxLineBytes)
+                {
+                    throw new System.IO.InvalidDataException($"Input JSON line exceeds maximum allowed size ({maxLineBytes} bytes).");
+                }
                 processedCount++;
 
                 bool success = ProcessLine(line, sink, validator, schema, processedCount, dlqStream);
@@ -388,6 +393,11 @@ public static class Program
                 {
                     failCount++;
                 }
+            }
+
+            if (buffer.Length > maxLineBytes)
+            {
+                throw new System.IO.InvalidDataException($"Input stream buffered line exceeds maximum allowed size ({maxLineBytes} bytes) without newline.");
             }
 
             reader.AdvanceTo(buffer.Start, buffer.End);

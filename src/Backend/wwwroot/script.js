@@ -179,28 +179,40 @@
             if (!spotlightEl) return;
             if (activeFilter === "all") {
                 spotlightEl.hidden = true;
-                spotlightEl.innerHTML = "";
+                spotlightEl.replaceChildren();
                 return;
             }
             const pillar = pillarBySlug[activeFilter];
             if (!pillar) {
                 spotlightEl.hidden = true;
-                spotlightEl.innerHTML = "";
+                spotlightEl.replaceChildren();
                 return;
             }
             spotlightEl.hidden = false;
-            spotlightEl.innerHTML =
-                '<div>' +
-                    '<div class="repo-pillar-label">' +
-                        '<span class="pillar-dot" style="background:' + escapeHtml(pillar.color) + '"></span>' +
-                        'Pillar Spotlight' +
-                    '</div>' +
-                    '<h2>' + escapeHtml(pillar.name) + '</h2>' +
-                    '<p>' + escapeHtml(pillar.description) + '</p>' +
-                '</div>' +
-                '<div class="spotlight-media">' +
-                    '<img src="' + escapeHtml(pillar.image) + '" alt="' + escapeHtml(pillar.name) + '" loading="lazy">' +
-                '</div>';
+
+            const info = document.createElement("div");
+            const label = document.createElement("div");
+            label.className = "repo-pillar-label";
+            const dot = document.createElement("span");
+            dot.className = "pillar-dot";
+            dot.style.background = pillar.color;
+            label.append(dot, document.createTextNode("Pillar Spotlight"));
+
+            const title = document.createElement("h2");
+            title.textContent = pillar.name;
+            const desc = document.createElement("p");
+            desc.textContent = pillar.description;
+            info.append(label, title, desc);
+
+            const media = document.createElement("div");
+            media.className = "spotlight-media";
+            const img = document.createElement("img");
+            img.src = pillar.image;
+            img.alt = pillar.name;
+            img.loading = "lazy";
+            media.appendChild(img);
+
+            spotlightEl.replaceChildren(info, media);
         }
 
         function renderRepos() {
@@ -235,45 +247,82 @@
             renderSpotlight();
 
             if (filtered.length === 0) {
-                grid.innerHTML =
-                    '<div class="repo-empty-state">' +
-                        '<h3>No matching repositories</h3>' +
-                        '<p class="muted">No active Glacier repositories match that filter and query.</p>' +
-                        '<button type="button" class="btn btn-outline btn-clear-filters" style="margin-top: 1rem;">Reset Filters</button>' +
-                    '</div>';
-                const resetBtn = grid.querySelector(".btn-clear-filters");
-                if (resetBtn) {
-                    resetBtn.addEventListener("click", function () {
-                        activeFilter = "all";
-                        if (searchInput) searchInput.value = "";
-                        updateQueryParam("all");
-                        renderRepos();
-                    });
-                }
+                const empty = document.createElement("div");
+                empty.className = "repo-empty-state";
+                const heading = document.createElement("h3");
+                heading.textContent = "No matching repositories";
+                const msg = document.createElement("p");
+                msg.className = "muted";
+                msg.textContent = "No active Glacier repositories match that filter and query.";
+                const resetBtn = document.createElement("button");
+                resetBtn.type = "button";
+                resetBtn.className = "btn btn-outline btn-clear-filters";
+                resetBtn.style.marginTop = "1rem";
+                resetBtn.textContent = "Reset Filters";
+                resetBtn.addEventListener("click", function () {
+                    activeFilter = "all";
+                    if (searchInput) searchInput.value = "";
+                    updateQueryParam("all");
+                    renderRepos();
+                });
+                empty.append(heading, msg, resetBtn);
+                grid.replaceChildren(empty);
                 return;
             }
 
-            grid.innerHTML = filtered.map(function (repo) {
+            const fragment = document.createDocumentFragment();
+            filtered.forEach(function (repo) {
                 const pillar = pillarBySlug[repo.pillar];
                 const cloneCmd = "git clone " + repo.repo + ".git";
-                return (
-                    '<article class="repo-card">' +
-                        '<div class="repo-card-top">' +
-                            '<h3><a href="' + escapeHtml(repo.repo) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(repo.name) + '</a></h3>' +
-                            '<span class="tier-badge">' + escapeHtml(repo.tier) + '</span>' +
-                        '</div>' +
-                        '<div class="repo-pillar-label">' +
-                            '<span class="pillar-dot" style="background:' + escapeHtml(pillar ? pillar.color : "#22d3ee") + '"></span>' +
-                            escapeHtml(pillar ? pillar.shortName : repo.pillar) +
-                        '</div>' +
-                        '<p class="repo-desc">' + escapeHtml(repo.description) + '</p>' +
-                        '<div class="repo-card-foot">' +
-                            '<a class="btn btn-subtle btn-sm" href="' + escapeHtml(repo.repo) + '" target="_blank" rel="noopener noreferrer">Repository</a>' +
-                            '<button type="button" class="btn-copy-code" data-copy-text="' + escapeHtml(cloneCmd) + '" data-copy-label="Copied git clone for ' + escapeHtml(repo.name) + '">Copy Clone</button>' +
-                        '</div>' +
-                    '</article>'
-                );
-            }).join("");
+
+                const card = document.createElement("article");
+                card.className = "repo-card";
+
+                const top = document.createElement("div");
+                top.className = "repo-card-top";
+                const h3 = document.createElement("h3");
+                const repoLink = document.createElement("a");
+                repoLink.href = repo.repo;
+                repoLink.target = "_blank";
+                repoLink.rel = "noopener noreferrer";
+                repoLink.textContent = repo.name;
+                h3.appendChild(repoLink);
+                const badge = document.createElement("span");
+                badge.className = "tier-badge";
+                badge.textContent = repo.tier;
+                top.append(h3, badge);
+
+                const label = document.createElement("div");
+                label.className = "repo-pillar-label";
+                const dot = document.createElement("span");
+                dot.className = "pillar-dot";
+                dot.style.background = pillar ? pillar.color : "#22d3ee";
+                label.append(dot, document.createTextNode(pillar ? pillar.shortName : repo.pillar));
+
+                const desc = document.createElement("p");
+                desc.className = "repo-desc";
+                desc.textContent = repo.description;
+
+                const foot = document.createElement("div");
+                foot.className = "repo-card-foot";
+                const footLink = document.createElement("a");
+                footLink.className = "btn btn-subtle btn-sm";
+                footLink.href = repo.repo;
+                footLink.target = "_blank";
+                footLink.rel = "noopener noreferrer";
+                footLink.textContent = "Repository";
+                const copyBtn = document.createElement("button");
+                copyBtn.type = "button";
+                copyBtn.className = "btn-copy-code";
+                copyBtn.setAttribute("data-copy-text", cloneCmd);
+                copyBtn.setAttribute("data-copy-label", "Copied git clone for " + repo.name);
+                copyBtn.textContent = "Copy Clone";
+                foot.append(footLink, copyBtn);
+
+                card.append(top, label, desc, foot);
+                fragment.appendChild(card);
+            });
+            grid.replaceChildren(fragment);
         }
 
         filterButtons.forEach(function (btn) {
