@@ -238,9 +238,11 @@ public sealed class PostgresSink : IRelationalSink
 
     private int AppendToRecordScratch(ReadOnlySpan<byte> value)
     {
-        if (_recordScratchOffset + value.Length > _recordScratch.Length)
+        if (value.Length > _recordScratch.Length - _recordScratchOffset)
         {
-            int newCap = Math.Max(_recordScratch.Length * 2, _recordScratchOffset + value.Length + 1024);
+            int needed = checked(_recordScratchOffset + value.Length + 1024);
+            int doubled = _recordScratch.Length <= int.MaxValue / 2 ? _recordScratch.Length * 2 : int.MaxValue;
+            int newCap = Math.Max(doubled, needed);
             byte[] grown = new byte[newCap];
             Buffer.BlockCopy(_recordScratch, 0, grown, 0, _recordScratchOffset);
             _recordScratch = grown;
@@ -282,8 +284,12 @@ public sealed class PostgresSink : IRelationalSink
                     ((int[])_columnBuffers[i])[_currentRecordIndex] = 1;
                 else if (type is "smallint" or "int2" or "tinyint")
                     ((short[])_columnBuffers[i])[_currentRecordIndex] = 1;
-                else
+                else if (type is "bigint" or "int8")
+                    ((long[])_columnBuffers[i])[_currentRecordIndex] = 1L;
+                else if (_stringOffsets[i] != null)
                     AppendStringToBuffer(i, "true"u8);
+                else
+                    _nullIndicators[i][_currentRecordIndex] = true;
                 continue;
             }
 
@@ -296,8 +302,12 @@ public sealed class PostgresSink : IRelationalSink
                     ((int[])_columnBuffers[i])[_currentRecordIndex] = 0;
                 else if (type is "smallint" or "int2" or "tinyint")
                     ((short[])_columnBuffers[i])[_currentRecordIndex] = 0;
-                else
+                else if (type is "bigint" or "int8")
+                    ((long[])_columnBuffers[i])[_currentRecordIndex] = 0L;
+                else if (_stringOffsets[i] != null)
                     AppendStringToBuffer(i, "false"u8);
+                else
+                    _nullIndicators[i][_currentRecordIndex] = true;
                 continue;
             }
 
@@ -334,7 +344,7 @@ public sealed class PostgresSink : IRelationalSink
                 case "int":
                 case "integer":
                 case "int4":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out int intVal, out _))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out int intVal, out int intConsumed) && intConsumed == valSpan.Length)
                     {
                         ((int[])_columnBuffers[i])[_currentRecordIndex] = intVal;
                     }
@@ -346,7 +356,7 @@ public sealed class PostgresSink : IRelationalSink
 
                 case "smallint":
                 case "int2":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out short shortVal, out _))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out short shortVal, out int shortConsumed) && shortConsumed == valSpan.Length)
                     {
                         ((short[])_columnBuffers[i])[_currentRecordIndex] = shortVal;
                     }
@@ -357,7 +367,7 @@ public sealed class PostgresSink : IRelationalSink
                     break;
 
                 case "tinyint":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out byte byteVal, out _))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out byte byteVal, out int byteConsumed) && byteConsumed == valSpan.Length)
                     {
                         ((short[])_columnBuffers[i])[_currentRecordIndex] = byteVal;
                     }
@@ -369,7 +379,7 @@ public sealed class PostgresSink : IRelationalSink
 
                 case "bigint":
                 case "int8":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out long longVal, out _))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out long longVal, out int longConsumed) && longConsumed == valSpan.Length)
                     {
                         ((long[])_columnBuffers[i])[_currentRecordIndex] = longVal;
                     }
@@ -382,7 +392,7 @@ public sealed class PostgresSink : IRelationalSink
                 case "uuid":
                 case "uniqueidentifier":
                 case "guid":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out Guid guidVal, out _))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out Guid guidVal, out int guidConsumed) && guidConsumed == valSpan.Length)
                     {
                         ((Guid[])_columnBuffers[i])[_currentRecordIndex] = guidVal;
                     }
@@ -403,7 +413,7 @@ public sealed class PostgresSink : IRelationalSink
                     {
                         ((bool[])_columnBuffers[i])[_currentRecordIndex] = false;
                     }
-                    else if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out bool boolVal, out _))
+                    else if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out bool boolVal, out int boolConsumed) && boolConsumed == valSpan.Length)
                     {
                         ((bool[])_columnBuffers[i])[_currentRecordIndex] = boolVal;
                     }
@@ -457,7 +467,7 @@ public sealed class PostgresSink : IRelationalSink
 
                 case "real":
                 case "float4":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out float fltVal, out _))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out float fltVal, out int fltConsumed) && fltConsumed == valSpan.Length)
                     {
                         ((float[])_columnBuffers[i])[_currentRecordIndex] = fltVal;
                     }
@@ -470,7 +480,7 @@ public sealed class PostgresSink : IRelationalSink
                 case "float":
                 case "double precision":
                 case "float8":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out double dblVal, out _))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out double dblVal, out int dblConsumed) && dblConsumed == valSpan.Length)
                     {
                         ((double[])_columnBuffers[i])[_currentRecordIndex] = dblVal;
                     }
@@ -482,7 +492,7 @@ public sealed class PostgresSink : IRelationalSink
 
                 case "decimal":
                 case "numeric":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out decimal decVal, out _))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out decimal decVal, out int decConsumed) && decConsumed == valSpan.Length)
                     {
                         ((decimal[])_columnBuffers[i])[_currentRecordIndex] = decVal;
                     }

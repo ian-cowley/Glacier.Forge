@@ -172,11 +172,13 @@ public sealed class SmtpLicenseDeliveryService : ILicenseDeliveryService
             client.Credentials = new NetworkCredential(user, pass);
         }
 
+        string safeProduct = product.Replace("\r", string.Empty, StringComparison.Ordinal).Replace("\n", string.Empty, StringComparison.Ordinal);
+        string safeTier = tier.Replace("\r", string.Empty, StringComparison.Ordinal).Replace("\n", string.Empty, StringComparison.Ordinal);
         string from = Environment.GetEnvironmentVariable("FORGE_SMTP_FROM") ?? "licenses@glacier.dev";
         using var msg = new MailMessage(from, email)
         {
-            Subject = $"Your {product} License Key ({tier})",
-            Body = $"Thank you for your order!\n\nYour license key for {product} ({tier}) is:\n\n{licenseKey}\n\nKeep this key secure."
+            Subject = $"Your {safeProduct} License Key ({safeTier})",
+            Body = $"Thank you for your order!\n\nYour license key for {safeProduct} ({safeTier}) is:\n\n{licenseKey}\n\nKeep this key secure."
         };
 
         await client.SendMailAsync(msg, cancellationToken);

@@ -78,6 +78,7 @@ public class UiChromeAndMojibakeAuditTests
 
         var placeholderRegex = new Regex(@"\b(TODO|TBD|Placeholder|PLACEHOLDER)\b|\?\?\?", RegexOptions.Compiled);
         var unsafeEvalRegex = new Regex(@"\beval\s*\(|\bnew\s+Function\s*\(", RegexOptions.Compiled);
+        var unsafeInnerHtmlRegex = new Regex(@"\.innerHTML\s*=", RegexOptions.Compiled);
         var mojibakeRegex = new Regex(@"\u00e2\u20ac|\u00c3[\u0080-\u00bf]|\u00c2[\u00a0-\u00bf]|\u00ef\u00bf\u00bd|\uFFFD", RegexOptions.Compiled);
         var tailwindBlueRegex = new Regex(@"#3b82f6\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -98,6 +99,11 @@ public class UiChromeAndMojibakeAuditTests
             foreach (Match m in unsafeEvalRegex.Matches(content))
             {
                 violations.Add($"{fileName}: unsafe dynamic code pattern '{m.Value}' at index {m.Index}");
+            }
+
+            foreach (Match m in unsafeInnerHtmlRegex.Matches(content))
+            {
+                violations.Add($"{fileName}: unsafe DOM sink '.innerHTML =' at index {m.Index}");
             }
 
             foreach (Match m in mojibakeRegex.Matches(content))

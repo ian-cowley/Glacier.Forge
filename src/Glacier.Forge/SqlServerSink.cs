@@ -171,9 +171,11 @@ public sealed class SqlServerSink : IRelationalSink
 
     private int AppendToRecordScratch(ReadOnlySpan<byte> value)
     {
-        if (_recordScratchOffset + value.Length > _recordScratch.Length)
+        if (value.Length > _recordScratch.Length - _recordScratchOffset)
         {
-            int newCap = Math.Max(_recordScratch.Length * 2, _recordScratchOffset + value.Length + 1024);
+            int needed = checked(_recordScratchOffset + value.Length + 1024);
+            int doubled = _recordScratch.Length <= int.MaxValue / 2 ? _recordScratch.Length * 2 : int.MaxValue;
+            int newCap = Math.Max(doubled, needed);
             byte[] grown = new byte[newCap];
             Buffer.BlockCopy(_recordScratch, 0, grown, 0, _recordScratchOffset);
             _recordScratch = grown;
@@ -216,8 +218,12 @@ public sealed class SqlServerSink : IRelationalSink
                     _dataReader.SetValue(i, _currentRecordIndex, (byte)1);
                 else if (type is "int" or "integer" or "int4")
                     _dataReader.SetValue(i, _currentRecordIndex, 1);
-                else
+                else if (type is "bigint" or "int8")
+                    _dataReader.SetValue(i, _currentRecordIndex, 1L);
+                else if (IsStringColumnType(type))
                     _dataReader.SetString(i, _currentRecordIndex, "true"u8);
+                else
+                    _dataReader.SetNull(i, _currentRecordIndex);
                 continue;
             }
 
@@ -231,8 +237,12 @@ public sealed class SqlServerSink : IRelationalSink
                     _dataReader.SetValue(i, _currentRecordIndex, (byte)0);
                 else if (type is "int" or "integer" or "int4")
                     _dataReader.SetValue(i, _currentRecordIndex, 0);
-                else
+                else if (type is "bigint" or "int8")
+                    _dataReader.SetValue(i, _currentRecordIndex, 0L);
+                else if (IsStringColumnType(type))
                     _dataReader.SetString(i, _currentRecordIndex, "false"u8);
+                else
+                    _dataReader.SetNull(i, _currentRecordIndex);
                 continue;
             }
 
@@ -267,7 +277,7 @@ public sealed class SqlServerSink : IRelationalSink
                 case "int":
                 case "integer":
                 case "int4":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out int intVal, out _))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out int intVal, out int intConsumed) && intConsumed == valSpan.Length)
                         _dataReader.SetValue(i, _currentRecordIndex, intVal);
                     else
                         _dataReader.SetNull(i, _currentRecordIndex);
@@ -275,14 +285,14 @@ public sealed class SqlServerSink : IRelationalSink
 
                 case "smallint":
                 case "int2":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out short shortVal, out _))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out short shortVal, out int shortConsumed) && shortConsumed == valSpan.Length)
                         _dataReader.SetValue(i, _currentRecordIndex, shortVal);
                     else
                         _dataReader.SetNull(i, _currentRecordIndex);
                     break;
 
                 case "tinyint":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out byte byteVal, out _))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out byte byteVal, out int byteConsumed) && byteConsumed == valSpan.Length)
                         _dataReader.SetValue(i, _currentRecordIndex, byteVal);
                     else
                         _dataReader.SetNull(i, _currentRecordIndex);
@@ -290,7 +300,7 @@ public sealed class SqlServerSink : IRelationalSink
 
                 case "bigint":
                 case "int8":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out long longVal, out _))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out long longVal, out int longConsumed) && longConsumed == valSpan.Length)
                         _dataReader.SetValue(i, _currentRecordIndex, longVal);
                     else
                         _dataReader.SetNull(i, _currentRecordIndex);
@@ -299,7 +309,7 @@ public sealed class SqlServerSink : IRelationalSink
                 case "uniqueidentifier":
                 case "guid":
                 case "uuid":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out Guid guidVal, out _))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out Guid guidVal, out int guidConsumed) && guidConsumed == valSpan.Length)
                         _dataReader.SetValue(i, _currentRecordIndex, guidVal);
                     else
                         _dataReader.SetNull(i, _currentRecordIndex);
@@ -316,7 +326,7 @@ public sealed class SqlServerSink : IRelationalSink
                     {
                         _dataReader.SetValue(i, _currentRecordIndex, false);
                     }
-                    else if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out bool boolVal, out _))
+                    else if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out bool boolVal, out int boolConsumed) && boolConsumed == valSpan.Length)
                     {
                         _dataReader.SetValue(i, _currentRecordIndex, boolVal);
                     }
@@ -333,11 +343,11 @@ public sealed class SqlServerSink : IRelationalSink
                 case "timestamp with time zone":
                 case "timestamptz":
                 case "date":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out DateTime dtVal, out _, 'O'))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out DateTime dtVal, out int dtConsumed, 'O') && dtConsumed == valSpan.Length)
                     {
                         _dataReader.SetValue(i, _currentRecordIndex, dtVal);
                     }
-                    else if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out DateTime dtVal2, out _))
+                    else if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out DateTime dtVal2, out int dtConsumed2) && dtConsumed2 == valSpan.Length)
                     {
                         _dataReader.SetValue(i, _currentRecordIndex, dtVal2);
                     }
@@ -346,7 +356,7 @@ public sealed class SqlServerSink : IRelationalSink
                         try
                         {
                             string dateStr = System.Text.Encoding.UTF8.GetString(valSpan);
-                            if (DateTime.TryParse(dateStr, out DateTime dtFallback))
+                            if (DateTime.TryParse(dateStr, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out DateTime dtFallback))
                                 _dataReader.SetValue(i, _currentRecordIndex, dtFallback);
                             else
                                 _dataReader.SetNull(i, _currentRecordIndex);
@@ -360,7 +370,7 @@ public sealed class SqlServerSink : IRelationalSink
 
                 case "real":
                 case "float4":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out float fltVal, out _))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out float fltVal, out int fltConsumed) && fltConsumed == valSpan.Length)
                         _dataReader.SetValue(i, _currentRecordIndex, fltVal);
                     else
                         _dataReader.SetNull(i, _currentRecordIndex);
@@ -369,7 +379,7 @@ public sealed class SqlServerSink : IRelationalSink
                 case "float":
                 case "double precision":
                 case "float8":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out double dblVal, out _))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out double dblVal, out int dblConsumed) && dblConsumed == valSpan.Length)
                         _dataReader.SetValue(i, _currentRecordIndex, dblVal);
                     else
                         _dataReader.SetNull(i, _currentRecordIndex);
@@ -377,7 +387,7 @@ public sealed class SqlServerSink : IRelationalSink
 
                 case "decimal":
                 case "numeric":
-                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out decimal decVal, out _))
+                    if (System.Buffers.Text.Utf8Parser.TryParse(valSpan, out decimal decVal, out int decConsumed) && decConsumed == valSpan.Length)
                         _dataReader.SetValue(i, _currentRecordIndex, decVal);
                     else
                         _dataReader.SetNull(i, _currentRecordIndex);
@@ -439,17 +449,31 @@ public sealed class SqlServerSink : IRelationalSink
         return string.Join('.', parts);
     }
 
+    private static bool IsStringColumnType(string type) =>
+        type is not ("int" or "integer" or "int4" or "smallint" or "int2" or "tinyint"
+            or "bigint" or "int8" or "uuid" or "uniqueidentifier" or "guid"
+            or "boolean" or "bool" or "bit"
+            or "datetime" or "datetime2" or "timestamp" or "timestamp without time zone"
+            or "timestamp with time zone" or "timestamptz" or "date"
+            or "real" or "float4" or "float" or "double precision" or "float8"
+            or "decimal" or "numeric");
+
     public async ValueTask DisposeAsync()
     {
-        if (_currentRecordIndex > 0)
+        try
         {
-            await FlushBatchAsync();
+            if (_currentRecordIndex > 0)
+            {
+                await FlushBatchAsync();
+            }
         }
-
-        if (_connection != null)
+        finally
         {
-            await _connection.DisposeAsync();
-            _connection = null;
+            if (_connection != null)
+            {
+                await _connection.DisposeAsync();
+                _connection = null;
+            }
         }
     }
 }

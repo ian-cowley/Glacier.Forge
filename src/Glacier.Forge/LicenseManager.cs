@@ -34,7 +34,7 @@ public partial class LicenseJsonContext : JsonSerializerContext
 public static class LicenseManager
 {
     // The ECDSA P-256 Public Key (Hardcoded from backend generator, overridable in tests)
-    public static string PublicKeyPem { get; set; } = """
+    public static string PublicKeyPem { get; internal set; } = """
         -----BEGIN PUBLIC KEY-----
         MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEAYi0Rd9z6VfH5oLYXMGB6QBPDA25
         2E7Ip3YFm7BQklK+Pelu4BVlRWYmAGH7YgmKqyiPLSxFuQBr/wRvBOxwJA==
@@ -110,7 +110,7 @@ public static class LicenseManager
         }
     }
 
-    public static DateTime? OverrideBuildDate { get; set; }
+    public static DateTime? OverrideBuildDate { get; internal set; }
 
     public static DateTime GetAssemblyBuildDate()
     {
