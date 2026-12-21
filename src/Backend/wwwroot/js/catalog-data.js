@@ -26,7 +26,7 @@ window.GLACIER_PILLARS = [
         shortName: "Tensors & GPU",
         color: "#fbbf24",
         image: "assets/pillar_03_gpu.jpg",
-        description: "Reverse-mode autograd, native CUDA/D3D12/Vulkan/HIP/Metal dispatch, SSA bytecode assembly, quantization, LoRA tuning, and LLM/MoE runtimes."
+        description: "Reverse-mode autograd, native CUDA/D3D12/Vulkan/HIP/Metal 4 (Apple11) dispatch, SSA bytecode assembly, quantization, LoRA tuning, and LLM/MoE runtimes."
     },
     {
         slug: "agents",
@@ -61,7 +61,7 @@ window.GLACIER_REPOSITORIES = [
         pillar: "data",
         tier: "Tier 0",
         repo: "https://github.com/ian-cowley/Glacier.Polaris",
-        description: "Strongly-typed, SIMD-accelerated columnar DataFrame and lazy query engine inspired by Polars."
+        description: "Strongly-typed, SIMD-accelerated columnar DataFrame and lazy query engine inspired by Polars (v1.2.11)."
     },
     {
         name: "Glacier.Sql",
@@ -75,14 +75,14 @@ window.GLACIER_REPOSITORIES = [
         pillar: "data",
         tier: "Tier 0",
         repo: "https://github.com/ian-cowley/Glacier.Formats",
-        description: "Zero-dependency Apache Arrow IPC and vectorized Parquet v1 columnar codecs with Snappy and CRC-32C."
+        description: "Zero-dependency Apache Arrow IPC and vectorized Parquet v1/v2 columnar codecs with ARM64 NEON (AdvSimd.Arm64) paths (v2.1.0)."
     },
     {
         name: "Glacier.Storage",
         pillar: "data",
         tier: "Tier 0",
         repo: "https://github.com/ian-cowley/Glacier.Storage",
-        description: "Managed embedded storage kernel (e_sqlite3-free) with Clock-Pro buffer pool, ALP floats, and ACID WAL."
+        description: "Managed embedded storage kernel (e_sqlite3-free) with Clock-Pro buffer pool, ALP floats, ACID WAL, and ARM64 NEON FastLanes unpackers (v1.3.0)."
     },
     {
         name: "Glacier.Chrono",
@@ -133,28 +133,28 @@ window.GLACIER_REPOSITORIES = [
         pillar: "science",
         tier: "Tier 2",
         repo: "https://github.com/ian-cowley/Glacier.Sci",
-        description: "Zero-alloc SIMD scientific computing: FFT, filters, distributions, hypothesis tests, optimization, ODEs, splines, and sparse solvers."
+        description: "Zero-alloc SIMD (incl. ARM64 NEON CsrMatrix.Multiply) scientific computing: FFT, filters, distributions, hypothesis tests, optimization, ODEs, splines, and sparse solvers (v1.1.0)."
     },
     {
         name: "Glacier.ML",
         pillar: "science",
         tier: "Tier 2",
         repo: "https://github.com/ian-cowley/Glacier.ML",
-        description: "SIMD and CUDA classical ML (histogram GBDT, Random Forest, K-Means, PCA, L-BFGS) over Glacier.Polaris columns."
+        description: "SIMD and multi-GPU (CUDA, ROCm/HIP, Apple Metal 4 Apple11) classical ML (histogram GBDT, Random Forest, K-Means, PCA, L-BFGS) over Glacier.Polaris columns (v2.1.0)."
     },
     {
         name: "Glacier.Vision",
         pillar: "science",
         tier: "Tier 2 / 4",
         repo: "https://github.com/ian-cowley/Glacier.Vision",
-        description: "Zero-alloc SIMD classical computer vision (Canny, Otsu, morphology, FAST/ORB, homography, optical flow) plus Vision Studio UI."
+        description: "Zero-alloc SIMD and multi-GPU (CUDA, HIP, Vulkan, D3D12, Apple Metal 4 Apple11) classical and neural CV plus Vision Studio UI (v2.1.0)."
     },
     {
         name: "Glacier.Onnx",
         pillar: "science",
         tier: "Tier 0",
         repo: "https://github.com/ian-cowley/Glacier.Onnx",
-        description: "Pure C# parser, converter, and SIMD INT8/UINT8 execution engine for ONNX, TFLite, TensorFlow, and Keras models."
+        description: "Pure C# parser, converter, and SIMD/multi-GPU (CUDA, HIP, Vulkan, DirectML, Apple Metal 4 Apple11) execution engine for ONNX, TFLite, TensorFlow, and Keras models (v2.1.0)."
     },
     {
         name: "Glacier.Data",
@@ -170,14 +170,14 @@ window.GLACIER_REPOSITORIES = [
         pillar: "gpu",
         tier: "Tier 2",
         repo: "https://github.com/ian-cowley/Glacier.Tensor",
-        description: "N-dimensional strided tensor, reverse-mode autograd, mixed-precision AMP, and neural network layers."
+        description: "N-dimensional strided tensor, reverse-mode autograd, FlashAttention, AMP, and CUDA/HIP/Vulkan/D3D12/Metal 4 (Apple11) execution (v2.1.0)."
     },
     {
         name: "Glacier.Gpu",
         pillar: "gpu",
         tier: "Tier 1",
         repo: "https://github.com/ian-cowley/Glacier.Gpu",
-        description: "Heterogeneous bare-metal GPU execution engine spanning direct CUDA, D3D12, Vulkan, HIP, and Apple Metal."
+        description: "Heterogeneous bare-metal GPU execution engine spanning CUDA, D3D12, Vulkan, HIP, and Apple Silicon M6 Metal 4 (Apple11) UMA (v2.1.0)."
     },
     {
         name: "Glacier.Compute",
@@ -191,21 +191,21 @@ window.GLACIER_REPOSITORIES = [
         pillar: "gpu",
         tier: "Tier 2",
         repo: "https://github.com/ian-cowley/Glacier.Quant",
-        description: "SIMD and GPU quantization (Q4_K_M, Q8_0, FP8, 1-bit), AWQ/GPTQ/imatrix calibration, and GGUF/Safetensors writers."
+        description: "SIMD (AVX-512/AVX2 and ARM64 NEON) and GPU quantization (Q4_K_M, Q8_0, FP8, 1-bit, HTQ2/HTQ3, NariQ), AWQ/GPTQ/imatrix, and GGUF/Safetensors writers (v1.7.0)."
     },
     {
         name: "Glacier.Tune",
         pillar: "gpu",
         tier: "Tier 2",
         repo: "https://github.com/ian-cowley/Glacier.Tune",
-        description: "Pure C# LoRA/QLoRA fine-tuning, Direct Preference Optimization (DPO), and GGUF adapter merging."
+        description: "Pure C# LoRA/QLoRA fine-tuning (CUDA, ROCm/HIP, Apple Metal 4 Apple11), Direct Preference Optimization (DPO), and GGUF adapter merging (v1.10.0)."
     },
     {
         name: "Glacier.Cluster",
         pillar: "gpu",
         tier: "Tier 3",
         repo: "https://github.com/ian-cowley/Glacier.Cluster",
-        description: "Distributed DAG scheduler, zero-copy Arrow IPC shuffle bus, and Ring AllReduce collective runtime."
+        description: "Distributed DAG scheduler, zero-copy Arrow IPC shuffle bus, Ring AllReduce collectives, and ARM64 NEON quantization kernels (v1.5.0)."
     },
     {
         name: "Glacier.Engine",
@@ -219,7 +219,7 @@ window.GLACIER_REPOSITORIES = [
         pillar: "gpu",
         tier: "Tier 3",
         repo: "https://github.com/ian-cowley/Glacier.Inference",
-        description: "Pure C# LLM and MoE inference runtime with GGUF mmap, speculative decoding, and PagedAttention."
+        description: "Pure C# LLM and MoE inference runtime with GGUF mmap, speculative decoding, PagedAttention, and CUDA/HIP/Vulkan/Metal 4 (Apple11) backends (v1.16.0)."
     },
 
     // Pillar 4: LLM Serving, Agents, GraphRAG & Memory (10)
@@ -228,7 +228,7 @@ window.GLACIER_REPOSITORIES = [
         pillar: "agents",
         tier: "Tier 3",
         repo: "https://github.com/ian-cowley/Glacier.Serve",
-        description: "Native AOT SIMD HTTP server with continuous LLM batching, OpenAI-compatible, and KServe v2 endpoints."
+        description: "Native AOT SIMD HTTP server with continuous LLM batching, OpenAI-compatible, and KServe v2 endpoints (v1.12.0)."
     },
     {
         name: "Glacier.Cli",
@@ -242,7 +242,7 @@ window.GLACIER_REPOSITORIES = [
         pillar: "agents",
         tier: "Tier 4",
         repo: "https://github.com/ian-cowley/Glacier.Agent",
-        description: "Autonomous agent runtime with OS sandbox, SIMD radix-trie tokenizer, HNSW index, and MCP transport."
+        description: "Autonomous agent runtime with OS sandbox (Windows Job Objects, Linux clone3, macOS Seatbelt SBPL), SIMD radix-trie tokenizer, HNSW index, and MCP transport (v1.12.0)."
     },
     {
         name: "Glacier.Rag",
@@ -256,7 +256,7 @@ window.GLACIER_REPOSITORIES = [
         pillar: "agents",
         tier: "Tier 1",
         repo: "https://github.com/ian-cowley/Glacier.Vector",
-        description: "Embedded AVX-512/AVX2 SIMD vector similarity engine (HNSW, IVF-PQ, CsvSvdMips) and MCP server."
+        description: "Embedded AVX-512/AVX2 and multi-GPU (CUDA, HIP, Vulkan, Apple Metal 4 Apple11) vector similarity engine (HNSW, DiskANN, IVF-PQ, CsvSvdMips) and MCP server (v2.1.0)."
     },
     {
         name: "Glacier.Graph",
@@ -270,7 +270,7 @@ window.GLACIER_REPOSITORIES = [
         pillar: "agents",
         tier: "Tier 2",
         repo: "https://github.com/ian-cowley/Glacier.MemEx",
-        description: "Episodic agent memory combining temporal decay, binary/FP32 recall, PPR graph activation, and knapsack packing."
+        description: "Episodic agent memory combining temporal decay, binary/FP32 recall, PPR graph activation, and knapsack packing (v1.6.3)."
     },
     {
         name: "Glacier.Bundle",
@@ -284,7 +284,7 @@ window.GLACIER_REPOSITORIES = [
         pillar: "agents",
         tier: "Tier 2",
         repo: "https://github.com/ian-cowley/Glacier.Clavier",
-        description: "Non-autoregressive System-1 decision engine (Choice, Noul, Score) with conformal confidence gating."
+        description: "Non-autoregressive System-1 decision engine (Choice, Noul, Score) with conformal confidence gating and ARM64 NEON SIMD kernels (v1.3.0)."
     },
     {
         name: "Glacier.Inkling2",
@@ -300,21 +300,21 @@ window.GLACIER_REPOSITORIES = [
         pillar: "ui",
         tier: "Tier 4",
         repo: "https://github.com/ian-cowley/Glacier.Plot",
-        description: "GPU/SIMD 2D plotting engine rendering 10M+ points at 60-120 FPS with LTTB decimation over Polaris and Tensor."
+        description: "Multi-GPU (CUDA, HIP, Vulkan, Apple Metal 4 Apple11) and SIMD 2D/3D plotting engine with LTTB decimation over Polaris and Tensor (v2.1.0)."
     },
     {
         name: "Glacier.Graphics",
         pillar: "ui",
         tier: "Tier 4",
         repo: "https://github.com/ian-cowley/Glacier.Graphics",
-        description: "Pure managed 2D vector path engine, analytical rasterizer, TrueType/WOFF1/WOFF2 fonts, PNG/JPEG, and PDF 1.7 export."
+        description: "Pure managed 2D vector path engine, analytical rasterizer, ARM64 NEON PNG/JPEG/prefix-sum kernels, TrueType/WOFF1/WOFF2 fonts, and PDF 1.7 export (v2.1.0)."
     },
     {
         name: "Glacier.Media",
         pillar: "ui",
         tier: "Tier 3",
         repo: "https://github.com/ian-cowley/Glacier.Media",
-        description: "Generative audio, image, and video engine supporting FLUX.1 DiT, Wan 2.1, Kokoro/KittenTTS, and Whisper STT."
+        description: "Generative audio, image, and video engine (FLUX.1 DiT, Wan 2.1, Kokoro/KittenTTS, Whisper STT) with ARM64 NEON pixel and PNG filter kernels (v1.3.0)."
     },
     {
         name: "Glacier.Desktop",
@@ -335,7 +335,7 @@ window.GLACIER_REPOSITORIES = [
         pillar: "ui",
         tier: "Tier 4",
         repo: "https://github.com/ian-cowley/Glacier.Game",
-        description: "AOT-compatible 2D/3D archetype ECS game and simulation engine with AVX-512 physics and tensor interop."
+        description: "AOT-compatible 2D/3D archetype ECS engine with AVX-512 physics, CUDA/HIP/Vulkan/Metal 4 (Apple11) GPU bridge, and tensor interop (v2.1.0)."
     },
     {
         name: "Glacier.Studio",
@@ -372,7 +372,7 @@ window.GLACIER_REPOSITORIES = [
         pillar: "security",
         tier: "Tier 1",
         repo: "https://github.com/ian-cowley/Glacier.Codec",
-        description: "Hardware-accelerated cryptography and compression (BLAKE3, AES-GCM, Argon2id, ML-KEM, Zstd, LZ4) over Span<byte>."
+        description: "Hardware-accelerated cryptography and compression (BLAKE3, SHA-256, AES-GCM, Argon2id, ML-KEM, Zstd, LZ4) with CUDA, HIP, Metal 4 (Apple11), and Aes.Arm64 paths (v1.8.0)."
     },
     {
         name: "Glacier.Shield",
