@@ -208,11 +208,11 @@ window.GLACIER_REPOSITORIES = [
         description: "Distributed DAG scheduler, zero-copy Arrow IPC shuffle bus, and Ring AllReduce collective runtime."
     },
     {
-        name: "Glacier.Strix",
+        name: "Glacier.Engine",
         pillar: "gpu",
         tier: "Tier 3",
-        repo: "https://github.com/ian-cowley/Glacier.Strix",
-        description: "Bare-metal C++20 + Vulkan 1.4 RADV + Zen 5 AVX-512 MoE engine tuned for AMD Strix Point APUs."
+        repo: "https://github.com/ian-cowley/Glacier.Engine",
+        description: "Bare-metal C++20 + Vulkan 1.4 RADV + Zen 5 AVX-512 MoE engine tuned for AMD Strix Point APUs (formerly Glacier.Strix)."
     },
     {
         name: "Glacier.Inference",
