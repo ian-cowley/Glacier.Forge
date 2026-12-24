@@ -63,8 +63,13 @@
                 <h1>Zero-Copy Fabric &amp; Dependency Tiers</h1>
                 <p class="lead">
                     Glacier keeps dependencies strictly acyclic across five tiers so a DataFrame column, SIMD vector index,
-                    or GPU buffer passes across engines without marshalling or copying.
+                    or GPU buffer passes across engines without marshalling or copying. Compute backends span NVIDIA CUDA,
+                    AMD ROCm/HIP, Vulkan 1.3, Direct3D 12, AVX-512, and Apple Silicon M6 Metal 4 (<code>Apple11</code>) plus
+                    ARM64 NEON (<code>AdvSimd.Arm64</code>).
                 </p>
+                <div class="hero-actions" style="margin-top: 1.25rem;">
+                    <a class="btn btn-outline btn-sm" href="https://github.com/ian-cowley/Glacier.Ecosystem/blob/main/APPLE_SILICON_M6_BENCHMARKS.md" target="_blank" rel="noopener noreferrer">Apple Silicon M6 Benchmarks</a>
+                </div>
             </div>
         </section>
 
@@ -89,22 +94,22 @@
                                 <tr>
                                     <td><strong>Tier 0</strong></td>
                                     <td>Leaf data, Arrow/Parquet, WAL &amp; ONNX primitives</td>
-                                    <td><a href="https://github.com/ian-cowley/Glacier.Polaris" target="_blank" rel="noopener noreferrer">Polaris</a>, <a href="https://github.com/ian-cowley/Glacier.Formats" target="_blank" rel="noopener noreferrer">Formats</a>, <a href="https://github.com/ian-cowley/Glacier.Storage" target="_blank" rel="noopener noreferrer">Storage</a>, <a href="https://github.com/ian-cowley/Glacier.Chrono" target="_blank" rel="noopener noreferrer">Chrono</a></td>
+                                    <td><a href="https://github.com/ian-cowley/Glacier.Polaris" target="_blank" rel="noopener noreferrer">Polaris 1.2.11</a>, <a href="https://github.com/ian-cowley/Glacier.Formats" target="_blank" rel="noopener noreferrer">Formats 2.1</a>, <a href="https://github.com/ian-cowley/Glacier.Storage" target="_blank" rel="noopener noreferrer">Storage 1.3</a>, <a href="https://github.com/ian-cowley/Glacier.Chrono" target="_blank" rel="noopener noreferrer">Chrono</a></td>
                                 </tr>
                                 <tr>
                                     <td><strong>Tier 1</strong></td>
                                     <td>Query engines, HNSW/CSR indices, GPU HAL &amp; codecs</td>
-                                    <td><a href="https://github.com/ian-cowley/Glacier.Sql" target="_blank" rel="noopener noreferrer">Sql</a>, <a href="https://github.com/ian-cowley/Glacier.Vector" target="_blank" rel="noopener noreferrer">Vector</a>, <a href="https://github.com/ian-cowley/Glacier.Graph" target="_blank" rel="noopener noreferrer">Graph</a>, <a href="https://github.com/ian-cowley/Glacier.Gpu" target="_blank" rel="noopener noreferrer">Gpu</a>, <a href="https://github.com/ian-cowley/Glacier.Codec" target="_blank" rel="noopener noreferrer">Codec</a></td>
+                                    <td><a href="https://github.com/ian-cowley/Glacier.Sql" target="_blank" rel="noopener noreferrer">Sql 2.0</a>, <a href="https://github.com/ian-cowley/Glacier.Vector" target="_blank" rel="noopener noreferrer">Vector 2.1</a>, <a href="https://github.com/ian-cowley/Glacier.Graph" target="_blank" rel="noopener noreferrer">Graph</a>, <a href="https://github.com/ian-cowley/Glacier.Gpu" target="_blank" rel="noopener noreferrer">Gpu 2.1</a>, <a href="https://github.com/ian-cowley/Glacier.Codec" target="_blank" rel="noopener noreferrer">Codec 1.8</a></td>
                                 </tr>
                                 <tr>
                                     <td><strong>Tier 2</strong></td>
                                     <td>Scientific math, ML, CV, tensors, GraphRAG &amp; LoRA</td>
-                                    <td><a href="https://github.com/ian-cowley/Glacier.Sci" target="_blank" rel="noopener noreferrer">Sci</a>, <a href="https://github.com/ian-cowley/Glacier.ML" target="_blank" rel="noopener noreferrer">ML</a>, <a href="https://github.com/ian-cowley/Glacier.Vision" target="_blank" rel="noopener noreferrer">Vision</a>, <a href="https://github.com/ian-cowley/Glacier.Rag" target="_blank" rel="noopener noreferrer">Rag</a>, <a href="https://github.com/ian-cowley/Glacier.Tune" target="_blank" rel="noopener noreferrer">Tune</a></td>
+                                    <td><a href="https://github.com/ian-cowley/Glacier.Sci" target="_blank" rel="noopener noreferrer">Sci 1.1</a>, <a href="https://github.com/ian-cowley/Glacier.ML" target="_blank" rel="noopener noreferrer">ML 2.1</a>, <a href="https://github.com/ian-cowley/Glacier.Vision" target="_blank" rel="noopener noreferrer">Vision 2.1</a>, <a href="https://github.com/ian-cowley/Glacier.Rag" target="_blank" rel="noopener noreferrer">Rag</a>, <a href="https://github.com/ian-cowley/Glacier.Tune" target="_blank" rel="noopener noreferrer">Tune 1.10</a></td>
                                 </tr>
                                 <tr>
                                     <td><strong>Tier 3</strong></td>
                                     <td>LLM/MoE inference, continuous serving &amp; clusters</td>
-                                    <td><a href="https://github.com/ian-cowley/Glacier.Inference" target="_blank" rel="noopener noreferrer">Inference</a>, <a href="https://github.com/ian-cowley/Glacier.Serve" target="_blank" rel="noopener noreferrer">Serve</a>, <a href="https://github.com/ian-cowley/Glacier.Cluster" target="_blank" rel="noopener noreferrer">Cluster</a>, <a href="https://github.com/ian-cowley/Glacier.Strix" target="_blank" rel="noopener noreferrer">Strix</a></td>
+                                    <td><a href="https://github.com/ian-cowley/Glacier.Inference" target="_blank" rel="noopener noreferrer">Inference 1.16</a>, <a href="https://github.com/ian-cowley/Glacier.Serve" target="_blank" rel="noopener noreferrer">Serve 1.12</a>, <a href="https://github.com/ian-cowley/Glacier.Cluster" target="_blank" rel="noopener noreferrer">Cluster 1.5</a>, <a href="https://github.com/ian-cowley/Glacier.Engine" target="_blank" rel="noopener noreferrer">Engine</a></td>
                                 </tr>
                                 <tr>
                                     <td><strong>Tier 4</strong></td>
@@ -155,7 +160,7 @@
                             <tr>
                                 <td><code>polars</code>, <code>pandas</code>, <code>pyarrow</code></td>
                                 <td><a href="https://github.com/ian-cowley/Glacier.Polaris" target="_blank" rel="noopener noreferrer">Glacier.Polaris</a> + <a href="https://github.com/ian-cowley/Glacier.Formats" target="_blank" rel="noopener noreferrer">Glacier.Formats</a></td>
-                                <td>Lazy DataFrames, SIMD expressions, zero-dependency Arrow IPC and Parquet v1</td>
+                                <td>Lazy DataFrames, SIMD/ARM64 NEON expressions, zero-dependency Arrow IPC and Parquet v1/v2</td>
                             </tr>
                             <tr>
                                 <td><code>duckdb</code>, <code>sqlite3</code></td>
